@@ -1,0 +1,340 @@
+{
+  "version": "0.2.7",
+  "positioning": "Right-click. Make it yours.",
+  "description": "Local tools for images, PDFs and folders, right where your files already live: Windows File Explorer.",
+  "groups": [
+    {
+      "id": "image",
+      "title": "Image tools",
+      "description": "Convert, compress and edit images without leaving your files behind.",
+      "features": [
+        {
+          "title": "Change file type",
+          "summary": "Save a new image in the format you need.",
+          "details": "Choose JPG, PNG, WebP, BMP, TIFF, AVIF or ICO. ICO outputs contain 16, 32, 48 and 256 px sizes.",
+          "limitation": "Animated or multi-frame images and multi-size input icons aren’t supported. JPG and BMP flatten transparency onto white."
+        },
+        {
+          "title": "Make file smaller",
+          "summary": "Check measured file size and a before-and-after preview before you export.",
+          "details": "Choose a target in KB or MB, reduce by a percentage, use Automatic, or select a quality level for JPG, WebP and AVIF. Optional resizing can help reach a tight target.",
+          "limitation": "Not every target is achievable. FileOrbit disables Save when the measured result misses the target."
+        },
+        {
+          "title": "Trim image",
+          "summary": "Crop to the part you want to keep.",
+          "details": "Drag a crop rectangle, adjust its handles, or enter exact left, top, right and bottom edges."
+        },
+        {
+          "title": "Resize image",
+          "summary": "Set exact pixel dimensions for your copy.",
+          "details": "Enter width and height. Use the aspect-ratio lock to maintain proportions, or turn off No upscale when enlargement is intentional.",
+          "limitation": "Outputs must stay within the 40-megapixel limit and 16,384-pixel maximum on either axis."
+        },
+        {
+          "title": "Turn or flip image",
+          "summary": "Correct orientation or mirror a picture.",
+          "details": "Preview a 90° left or right turn, a 180° turn, or a horizontal or vertical flip before saving."
+        },
+        {
+          "title": "Read image text",
+          "summary": "Select and copy words from an image with the offline Text Reader.",
+          "details": "Drag across the words you need or copy all recognized text. English, Urdu and English + Urdu recognition are included.",
+          "limitation": "Recognition quality depends on the image. Text Reader selects up to 8,000 recognized words per image."
+        },
+        {
+          "title": "Save image text",
+          "summary": "Save recognized words as a .txt file.",
+          "details": "Open More actions → Save image text and choose where to save the plain-text output.",
+          "limitation": "Recognition depends on the clarity of the source and the selected OCR language."
+        },
+        {
+          "title": "Remove file info",
+          "summary": "Save an image copy without embedded metadata.",
+          "details": "The image is re-encoded without its original embedded metadata, such as camera details. The original stays untouched.",
+          "limitation": "This does not hide visible text, watermarks or identifying details in the image itself."
+        },
+        {
+          "title": "Make a copy",
+          "summary": "Duplicate an image without re-encoding it.",
+          "details": "Save a byte-for-byte copy using the same file extension. Find it under More actions."
+        },
+        {
+          "title": "Make PDF from an image",
+          "summary": "Save a single image as a one-page PDF.",
+          "details": "The image becomes a page in a new PDF. For several images in one document, use Make one PDF."
+        },
+        {
+          "title": "Make one PDF from images",
+          "summary": "Pull several images together as ordered PDF pages.",
+          "details": "Select multiple images and arrange the order by dragging or using the arrows before saving."
+        },
+        {
+          "title": "One PDF per image",
+          "summary": "Send each selected image to its own PDF file.",
+          "details": "Choose an output folder to export separate PDFs in one batch."
+        },
+        {
+          "title": "Batch format conversion",
+          "summary": "Convert several images to one chosen format.",
+          "details": "Choose an output format and folder. New filenames are used where needed so existing files are not replaced."
+        },
+        {
+          "title": "Batch compression",
+          "summary": "Set a maximum number of KB per image for a selection.",
+          "details": "FileOrbit tries to produce same-format copies under the cap and reports results for each file.",
+          "limitation": "This batch mode doesn’t automatically resize; individual files can miss the target."
+        },
+        {
+          "title": "Batch resizing",
+          "summary": "Scale selected images by a percentage.",
+          "details": "Apply 1–200% to each image’s original width and height, preserving its proportions subject to rounding and size limits."
+        },
+        {
+          "title": "Batch rotation",
+          "summary": "Turn a group of images in a single action.",
+          "details": "Apply 90° left, 90° right or 180° to all selected images and export separate copies."
+        },
+        {
+          "title": "Batch rename copies",
+          "summary": "Give a set of copies a consistent naming sequence.",
+          "details": "Enter a prefix and FileOrbit adds three-digit numbers. The originals retain their names."
+        }
+      ]
+    },
+    {
+      "id": "pdf",
+      "title": "PDF tools",
+      "description": "Build documents, export pages and make scans searchable, all on your PC.",
+      "features": [
+        {
+          "title": "Join PDFs",
+          "summary": "Merge selected PDFs into one new document.",
+          "details": "Drag files into order, add or remove inputs, and export. Native PDF pages are not converted to screenshots.",
+          "limitation": "Edits may invalidate digital signatures or omit bookmarks and interactive features."
+        },
+        {
+          "title": "Combine images and PDFs",
+          "summary": "Build one PDF from mixed inputs.",
+          "details": "Choose supported images and PDFs, then arrange the files. Images become pages; existing PDF pages remain native.",
+          "limitation": "Protected inputs require unlocking first. Resulting PDFs are limited to 500 pages."
+        },
+        {
+          "title": "Split PDF",
+          "summary": "Save selected pages as separate one-page PDFs.",
+          "details": "Enter All or a page list like 1,3-5, then pick an output folder. Each selected page becomes its own PDF.",
+          "limitation": "This action creates one file per selected page; it doesn’t export page groups."
+        },
+        {
+          "title": "Reorder pages",
+          "summary": "Keep only the pages you want and put them in a different order.",
+          "details": "Enter an ordered list, such as 3,1-2, and save a new PDF. Leaving a page out removes it from the copy only.",
+          "limitation": "Interactive features, bookmarks and signatures are not guaranteed to survive edits."
+        },
+        {
+          "title": "Rotate PDF pages",
+          "summary": "Turn the pages selected for a new PDF.",
+          "details": "In Reorder pages, rotate all chosen pages clockwise by 90°, 180° or 270°."
+        },
+        {
+          "title": "Save PDF as images",
+          "summary": "Export pages as PNG or JPG.",
+          "details": "Choose the pages and an output resolution from 36 to 400 DPI. Save one page to a file or several to a folder.",
+          "limitation": "Large pages at high DPI can exceed the pixel limit."
+        },
+        {
+          "title": "Make Word file",
+          "summary": "Export text into a new editable .docx.",
+          "details": "FileOrbit extracts text and recognizes simple tables. Scan-only pages can use the included offline OCR.",
+          "limitation": "Complex layouts, illustrations, formatting and tables aren’t reproduced exactly; this is text-focused conversion."
+        },
+        {
+          "title": "Save PDF text",
+          "summary": "Extract selectable text to a plain-text file.",
+          "details": "Use More actions → Save PDF text for PDFs with an existing text layer.",
+          "limitation": "This action does not run OCR; use Make text searchable first for image-only scans."
+        },
+        {
+          "title": "Make text searchable",
+          "summary": "Add a searchable text layer to scanned PDF pages.",
+          "details": "Offline OCR adds text where there is no selectable text, keeping the scanned page visible. English and Urdu recognition models are included.",
+          "limitation": "Rotate scanned pages upright first. Results depend on scan quality and available language models."
+        },
+        {
+          "title": "Make PDF smaller",
+          "summary": "Optimize a PDF copy without rasterizing pages.",
+          "details": "Compress content streams and remove duplicate or unused objects where possible.",
+          "limitation": "Savings depend on the original. Unlike image compression, there is no guaranteed target size."
+        },
+        {
+          "title": "Set password",
+          "summary": "Require a password to open an exported PDF copy.",
+          "details": "Enter and confirm the password to create an AES-256 encrypted copy."
+        },
+        {
+          "title": "Unlock PDF",
+          "summary": "Save an unprotected copy when you know the current password.",
+          "details": "Enter the authorized password and choose a destination.",
+          "limitation": "FileOrbit does not recover, guess or bypass passwords."
+        }
+      ]
+    },
+    {
+      "id": "extra",
+      "title": "Explorer, ZIP and everyday controls",
+      "description": "Tools live next to your files, with no separate upload step.",
+      "features": [
+        {
+          "title": "Context wheel",
+          "summary": "Open relevant tools from File Explorer.",
+          "details": "Right-click a supported selection. The wheel adapts to the file mix and can preview an image or the first PDF page. Hover or use the keyboard to see what a command does.",
+          "limitation": "On Windows 11, the FileOrbit entry is under Show more options."
+        },
+        {
+          "title": "Folder ZIP",
+          "summary": "Create a verified ZIP next to a local folder.",
+          "details": "Right-click the folder, choose FileOrbit: Folder tools → ZIP folder. Nested files and empty directories are included. A new name is chosen if needed.",
+          "limitation": "Drive roots and folders containing symbolic links, junctions or online-only items are not supported."
+        },
+        {
+          "title": "ZIP a selection",
+          "summary": "Bundle supported selected files into one archive.",
+          "details": "Use More actions → Make ZIP file where available for an image, PDF or mixed selection; archive entries keep their names unless names collide."
+        },
+        {
+          "title": "Accessible list mode",
+          "summary": "Use a keyboard-friendly list instead of the wheel.",
+          "details": "Press F6 from the wheel or switch views in Settings. Motion and the keyboard shortcut can also be adjusted."
+        },
+        {
+          "title": "Local processing",
+          "summary": "Your files stay on the computer where you open them.",
+          "details": "The installer includes the runtime; conversion, PDF processing and OCR don’t upload files. The temporary blurred backdrop is produced in memory and is not saved or sent."
+        },
+        {
+          "title": "Export receipts",
+          "summary": "See what was saved and go straight to it.",
+          "details": "Successful jobs show an export receipt with Open and Show in folder. Batch jobs also surface partial results."
+        },
+        {
+          "title": "Startup and uninstaller",
+          "summary": "Choose whether FileOrbit starts when you sign in.",
+          "details": "Use the tray or Start menu to open FileOrbit. The branded uninstaller removes the app and its Explorer shortcuts while keeping files, exports and saved preferences."
+        }
+      ]
+    }
+  ],
+  "gallery": [
+    {
+      "id": "image-wheel",
+      "title": "Image actions wheel",
+      "description": "The image wheel shows relevant tools around a file preview. Renderer capture with a synthetic example.",
+      "category": "image",
+      "media": "./media/image-wheel.webp",
+      "width": 440,
+      "height": 440
+    },
+    {
+      "id": "image-help",
+      "title": "Built-in action help",
+      "description": "Hover or select a tool to read a plain-language explanation. Renderer capture with a synthetic example.",
+      "category": "image",
+      "media": "./media/image-help.webp",
+      "width": 440,
+      "height": 440
+    },
+    {
+      "id": "text-reader",
+      "title": "Offline Text Reader",
+      "description": "Drag to select recognized words and copy just that selection. Test capture with a synthetic image.",
+      "category": "image",
+      "media": "./media/text-reader.webp",
+      "width": 880,
+      "height": 595
+    },
+    {
+      "id": "pdf-wheel",
+      "title": "PDF actions wheel",
+      "description": "The PDF wheel explains what Reorder pages will do before you run it. Renderer capture with a synthetic example.",
+      "category": "pdf",
+      "media": "./media/pdf-wheel.webp",
+      "width": 440,
+      "height": 440
+    },
+    {
+      "id": "pdf-image-settings",
+      "title": "PDF page export settings",
+      "description": "Choose output pages, PNG or JPG, and DPI. Test capture with a synthetic PDF.",
+      "category": "pdf",
+      "media": "./media/pdf-image-settings.webp",
+      "width": 500,
+      "height": 378
+    },
+    {
+      "id": "pdf-export",
+      "title": "PDF page export receipt",
+      "description": "Open the exported JPG or jump to its folder. Test capture with a synthetic PDF.",
+      "category": "pdf",
+      "media": "./media/pdf-export.webp",
+      "width": 378,
+      "height": 148
+    },
+    {
+      "id": "folder-wheel",
+      "title": "Folder ZIP action",
+      "description": "FileOrbit gives local folders a dedicated ZIP action. Renderer capture with a synthetic folder example.",
+      "category": "extra",
+      "media": "./media/folder-wheel.webp",
+      "width": 440,
+      "height": 440
+    },
+    {
+      "id": "folder-export",
+      "title": "Folder ZIP receipt",
+      "description": "Confirm that the ZIP was created and open its location. Test capture with a synthetic folder.",
+      "category": "extra",
+      "media": "./media/folder-export.webp",
+      "width": 378,
+      "height": 145
+    },
+    {
+      "id": "uninstaller",
+      "title": "Uninstall confirmation",
+      "description": "An explicit Cancel or Uninstall choice. Test capture from the installed Windows build in Wine.",
+      "category": "extra",
+      "media": "./media/uninstaller.webp",
+      "width": 497,
+      "height": 333
+    }
+  ],
+  "faq": [
+    {
+      "question": "Is this a web app or a Windows app?",
+      "answer": "This is the product website. FileOrbit is a Windows 10 or 11 x64 desktop app. Install it to use the tools in File Explorer; on Windows 11, right-click and choose Show more options."
+    },
+    {
+      "question": "Do I need to upload files or install Python?",
+      "answer": "No. The setup includes the runtime and offline OCR models. Processing happens locally on your PC; documents are not uploaded."
+    },
+    {
+      "question": "Will it replace my originals?",
+      "answer": "FileOrbit writes new outputs and doesn’t overwrite existing files. Batch jobs and folder ZIP creation choose a distinct name when needed."
+    },
+    {
+      "question": "What files and sizes are supported?",
+      "answer": "Images: JPG/JPEG, PNG, WebP, BMP, TIFF, AVIF and single-size ICO input. PDFs and one local folder are also supported, depending on the action. Build limits include 250 MB per regular input file, 40 megapixels per input image, 500 pages per PDF, and 100 selected files. Animated or multi-frame images and multi-size input ICOs are not supported."
+    },
+    {
+      "question": "How close is Word conversion to the original PDF?",
+      "answer": "FileOrbit produces editable text and simple tables rather than a pixel-perfect recreation. Complex layouts, artwork and formatting may be lost. Use PDF to Images if preserving the page’s visual appearance matters more than editing text."
+    },
+    {
+      "question": "What languages can the OCR read?",
+      "answer": "English and Urdu models are included. Use English, Urdu or both. Results depend on image quality, font and layout, so check important text against the source."
+    },
+    {
+      "question": "Why might Windows show a publisher warning?",
+      "answer": "The available 0.2.7 build is unsigned, so Windows may display a publisher or reputation warning. Only use files you trust from the official release."
+    }
+  ]
+}

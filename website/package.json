@@ -1,0 +1,20 @@
+{
+  "name": "fileorbit-web",
+  "version": "0.2.7",
+  "description": "FileOrbit product site, built with Expo and React Native Web",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "build": "expo export --platform web && node scripts/prepare-static.mjs",
+    "test": "node --test scripts/site.test.mjs",
+    "start": "expo start --web"
+  },
+  "dependencies": {
+    "expo": "~55.0.0",
+    "@expo/metro-runtime": "~55.0.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-native": "~0.83.2",
+    "react-native-web": "~0.21.0"
+  }
+}

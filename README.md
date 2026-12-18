@@ -35,3 +35,16 @@ FileOrbit is an offline Windows x64 utility for image, PDF, and folder actions. 
 For exact build and test outcomes, see the accompanying release verification report.
 
 The glass materials contain no desktop or selected-file pixels. Regenerate the standard 8-sector and hub textures with `python -c "from fileorbit.orbit_render import bake_standard_tiles; bake_standard_tiles()"`. With the synthetic kit, `python tools/wheel-reference-evidence.py --kit /path/to/test-kit.zip --out build/preview` renders the actual app composition on a labeled test background.
+
+## Product website
+
+The Expo / React Native Web product site lives in [website](website/). It explains every Image and PDF action with real, synthetic-workflow screenshots and includes the Explorer and folder ZIP tools.
+
+```sh
+cd website
+npm ci
+npm test
+npm run build
+```
+
+The static build is written to `website/dist`. Set `EXPO_PUBLIC_REPOSITORY_URL` and `EXPO_PUBLIC_DOWNLOAD_URL` at build time only after the corresponding GitHub repository and release asset are published. No account-specific links are embedded in the checked-in source.

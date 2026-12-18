@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "FileOrbit",
+    "slug": "fileorbit-web",
+    "version": "0.2.7",
+    "platforms": ["web"],
+    "userInterfaceStyle": "dark",
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./public/media/fileorbit.png"
+    }
+  }
+}
