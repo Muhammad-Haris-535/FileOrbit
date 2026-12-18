@@ -1,0 +1,13 @@
+1 ICON "fileorbit.ico"
+1 24 "../build/setup.manifest"
+201 RCDATA "../build/installer-engine.exe"
+202 RCDATA "../Brand/FileOrbit-256.png"
+203 RCDATA "../Icons/Raster/cursor-blue.png"
+204 RCDATA "../Icons/Raster/startup-blue.png"
+205 RCDATA "../Icons/Raster/shield-grey.png"
+206 RCDATA "../Icons/Raster/close-grey.png"
+#define FO_FILE_TYPE 1
+#define FO_DESCRIPTION "FileOrbit Setup"
+#define FO_INTERNAL_NAME "FileOrbit Setup"
+#define FO_ORIGINAL_FILENAME "FileOrbit-Setup.exe"
+#include "../build/version.rcinc"

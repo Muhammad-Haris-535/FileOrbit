@@ -1,0 +1,7 @@
+{
+  "name": "FileOrbit",
+  "publisher": "FileOrbit",
+  "version": "0.2.7",
+  "bridge_clsid": "{6D62A605-B1E2-45EE-AA83-72E7EF5FCE48}",
+  "installer_id": "{7E53D375-E112-487F-A4F6-2C389AF0F320}"
+}

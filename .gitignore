@@ -1,0 +1,15 @@
+# Generated local build, development and OS files
+/build/
+/evidence/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+node_modules/
+.expo/
+dist/
+coverage/
+.openai/
+.DS_Store
+Thumbs.db
