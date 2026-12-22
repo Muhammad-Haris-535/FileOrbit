@@ -13,3 +13,11 @@ coverage/
 .openai/
 .DS_Store
 Thumbs.db
+
+# Locally supplied Windows tools and private package inputs
+/vendor/video-tools/*.exe
+*.pfx
+*.p12
+*.key
+*.msix
+*.msixupload

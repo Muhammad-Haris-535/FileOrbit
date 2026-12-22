@@ -1,7 +1,9 @@
 """Plain-language titles and action help, independent from dispatch keys."""
 
 LABELS = {
+    'Capture screenshot':'Screenshot', 'Capture recording':'Screen recording', 'Capture settings':'Settings',
     'To PDF':'Make PDF', 'To Word':'Make Word file', 'To Images':'Save as images',
+    'Convert to MP4':'Convert to MP4', 'Convert Video':'Other video formats',
     'Change Format':'Change file type', 'Convert All':'Change file types',
     'Compress':'Make file smaller', 'Compress All':'Make files smaller',
     'Crop':'Trim image', 'Resize':'Resize image', 'Resize All':'Resize images',
@@ -14,13 +16,18 @@ LABELS = {
     'Remove metadata':'Remove file info', 'Searchable PDF':'Make text searchable',
     'Back':'Go back', 'Preferences':'Settings', 'Startup':'Run at sign-in',
     'Motion':'Animations', 'Shortcut':'Keyboard shortcut', 'OCR language':'Text language',
-    'List view':'Use list view', 'Use orbit':'Use circle view', 'Exit FileOrbit':'Exit FileOrbit',
+    'List view':'Use list view', 'Use orbit':'Use circle view', 'Exit FileOrbit':'Exit FilesOrbit',
 }
 
 HELP = {
+    'Capture screenshot':'Select an area to copy and save.',
+    'Capture recording':'Preview what to record, then press Record.',
+    'Capture settings':'Change your capture shortcut and startup settings.',
     'To PDF':'Save this image as a PDF.',
     'To Word':'Save the PDF as an editable Word document.',
     'To Images':'Save PDF pages as PNG or JPG images.',
+    'Convert to MP4':'Save a new MP4 video. Your original stays unchanged.',
+    'Convert Video':'Choose MP4, MOV, MKV, AVI, WMV or MPG.',
     'Change Format':'Choose a different file type, such as JPG or PNG.',
     'Convert All':'Save all selected images in the file type you choose.',
     'Compress':'Reduce file size to make it easier to share.',
@@ -48,14 +55,14 @@ HELP = {
     'Remove metadata':'Save a copy without hidden details such as camera info.',
     'Searchable PDF':'Add selectable text to scanned PDF pages.',
     'Back':'Return to the previous set of actions.',
-    'Preferences':'Change how FileOrbit opens and behaves.',
-    'Startup':'Choose whether FileOrbit starts when you sign in.',
+    'Preferences':'Change how FilesOrbit opens and behaves.',
+    'Startup':'Choose whether FilesOrbit starts when you sign in.',
     'Motion':'Turn the circle animations on or off.',
-    'Shortcut':'Change the keys that open FileOrbit.',
+    'Shortcut':'Change the keys that open FilesOrbit.',
     'OCR language':'Choose English, Urdu, or both for text reading.',
     'List view':'Show actions as a list instead of a circle.',
     'Use orbit':'Show actions in the circle instead of a list.',
-    'Exit FileOrbit':'Close FileOrbit until you open it again.',
+    'Exit FileOrbit':'Close FilesOrbit until you open it again.',
     'JPG':'Save a JPG copy. Best for most photos.',
     'PNG':'Save a PNG copy. Keeps transparent areas.',
     'WebP':'Save a WebP copy. Useful for websites.',

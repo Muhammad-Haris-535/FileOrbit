@@ -10,6 +10,7 @@
 #include <algorithm>
 #include "setup_surface.h"
 #include "../build/bridge-clsid.h"
+#include "../build/linkedin-profile.h"
 #include <array>
 #include <cstring>
 #include <memory>
@@ -20,7 +21,7 @@
 
 using namespace Gdiplus;
 namespace {
-constexpr wchar_t APP[]=L"FileOrbit";
+constexpr wchar_t LEGACY_RUN_ENTRY[]=L"FileOrbit";
 constexpr wchar_t CLS[]=L"FileOrbitSetupUX";
 constexpr wchar_t VERSIONKEY[]=L"Software\\FileOrbit";
 constexpr wchar_t MENUPATH[]=L"Software\\Classes\\*\\shellex\\ContextMenuHandlers\\FileOrbitActions";
@@ -28,13 +29,15 @@ constexpr wchar_t MENULEGACY[]=L"Software\\Classes\\*\\shellex\\ContextMenuHandl
 constexpr wchar_t FOLDERLEGACY[]=L"Software\\Classes\\Directory\\shellex\\ContextMenuHandlers\\FileOrbit";
 constexpr wchar_t FOLDERMENUPATH[]=L"Software\\Classes\\Directory\\shell\\FileOrbit";
 constexpr wchar_t FOLDERCOMMAND[]=L"Software\\Classes\\Directory\\shell\\FileOrbit\\command";
-constexpr wchar_t FOLDERLABEL[]=L"FileOrbit: Folder tools";
+constexpr wchar_t FOLDERLABEL[]=L"FilesOrbit: Folder tools";
 constexpr wchar_t MENUCLSID[]=FO_BRIDGE_CLSID_W;
 constexpr wchar_t LEGACY_MENUCLSID[]=L"{806D2C2B-BF07-4AAA-B780-CF51BABA9B5D}";
 constexpr wchar_t UNINSTALLPATH[]=L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FileOrbit";
 constexpr wchar_t RUNPATH[]=L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr int Width=494,Height=536;
-constexpr int Menu=101,Startup=102,Install=103,Close=104;
+constexpr int Menu=101,Startup=102,Install=103,Close=104,LinkedIn=105;
+constexpr wchar_t linkedInUrl[]=FO_LINKEDIN_URL;
+constexpr wchar_t linkedInLabel[]=L"Muhammad Haris";
 constexpr UINT Present=WM_APP+1,JobChanged=WM_APP+2;
 constexpr UINT_PTR MotionTimer=1;
 using namespace fileorbit::setup;
@@ -69,6 +72,44 @@ std::wstring regstr(const wchar_t* path,const wchar_t* key) {
     return buf;
 }
 
+constexpr wchar_t StartupLink[]=L"FilesOrbit.lnk";
+constexpr wchar_t LegacyStartupLink[]=L"File Orbit.lnk";
+std::wstring startupLinkPath(const wchar_t* name) {
+    PWSTR startup=nullptr;
+    const HRESULT result=SHGetKnownFolderPath(FOLDERID_Startup,0,nullptr,&startup);
+    std::wstring link;
+    if(SUCCEEDED(result) && startup) {
+        link=startup;
+        link+=L"\\";
+        link+=name;
+    }
+    CoTaskMemFree(startup);
+    return link;
+}
+bool startupAllowed(const wchar_t* key,const wchar_t* entry) {
+    BYTE value[64]{};
+    DWORD size=sizeof(value);
+    if(RegGetValueW(HKEY_CURRENT_USER,key,entry,RRF_RT_REG_BINARY,nullptr,value,&size)!=ERROR_SUCCESS ||
+       size<sizeof(DWORD)) return true;
+    DWORD state=0;
+    std::memcpy(&state,value,sizeof(state));
+    return state!=3 && state!=7;
+}
+bool hasStartupLink(const wchar_t* name=StartupLink) {
+    const auto path=startupLinkPath(name);
+    const DWORD attrs=GetFileAttributesW(path.c_str());
+    return !path.empty() && attrs!=INVALID_FILE_ATTRIBUTES && !(attrs&FILE_ATTRIBUTE_DIRECTORY);
+}
+bool startupConfigured() {
+    for(const auto name : {StartupLink, LegacyStartupLink}) {
+        if(hasStartupLink(name)) return startupAllowed(
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\StartupFolder",
+            name);
+    }
+    return !regstr(RUNPATH,LEGACY_RUN_ENTRY).empty() && startupAllowed(
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run",
+        LEGACY_RUN_ENTRY);
+}
 std::wstring compiledVersion(HINSTANCE module) {
     const auto res=FindResourceW(module,MAKEINTRESOURCEW(1),RT_VERSION);
     if(!res)return {};
@@ -210,7 +251,7 @@ struct Job {
         if(!mutex.handle.value)return fail(8,L"Could not reserve installation access. Please retry.");
         const auto available=WaitForSingleObject(mutex.handle.value,0);
         mutex.owns=available==WAIT_OBJECT_0 || available==WAIT_ABANDONED;
-        if(!mutex.owns)return fail(8,L"Another FileOrbit installation is running. Wait for it to finish and retry.");
+        if(!mutex.owns)return fail(8,L"Another FilesOrbit installation is running. Wait for it to finish and retry.");
         if(version.empty())return fail(8,L"Setup is missing version information. Download a fresh installer.");
         if(!workerToDisk())return fail(8,L"Could not prepare setup. Check local temporary storage and retry.");
         view.progress=3;view.text=L"Starting installation…";publish();
@@ -246,14 +287,16 @@ struct Job {
                 : menu.empty() && folder.empty() && folderCommand.empty());
         const bool matches=menusMatch &&
                             regstr(VERSIONKEY,L"Version")==version &&
-                            (!regstr(RUNPATH,APP).empty())==registerStartup;
+                            regstr(RUNPATH,LEGACY_RUN_ENTRY).empty() &&
+                            !hasStartupLink(LegacyStartupLink) &&
+                            hasStartupLink()==registerStartup && startupConfigured()==registerStartup;
         if(code==0 && matches) {
             view.progress=100;view.stage=Stage::finished;
-            view.text=L"FileOrbit is ready. Your files stay on this PC.";
+            view.text=L"FilesOrbit is ready. Your files stay on this PC.";
             publish();return 0;
         }
         const bool actualError=!view.text.empty() && view.text.back()==L'.' &&
-            view.text!=L"FileOrbit is ready." &&
+            view.text!=L"FilesOrbit is ready." &&
             !(view.text.size()>=3 && view.text.substr(view.text.size()-3)==L"...");
         return fail(code?code:5,actualError?view.text:L"Setup did not finish. Check Windows permissions and try again.");
     }
@@ -303,7 +346,7 @@ struct BackBuffer {
 struct State {
     HINSTANCE module=nullptr;
     HWND win=nullptr;
-    HWND menu=nullptr,start=nullptr,install=nullptr,close=nullptr;
+    HWND menu=nullptr,start=nullptr,install=nullptr,close=nullptr,linkedIn=nullptr;
     double scale=1;
     std::wstring version;
     bool registerMenu=true,registerStartup=true,upgrade=false,contrast=false,reduced=false;
@@ -331,7 +374,7 @@ struct State {
         if(upgrade) {
             const auto handler=regstr(MENUPATH,nullptr);
             registerMenu=handler==MENUCLSID || regstr(MENULEGACY,nullptr)==LEGACY_MENUCLSID;
-            registerStartup=!regstr(RUNPATH,APP).empty();
+            registerStartup=startupConfigured();
         }
         settings();
         const auto now=GetTickCount64();
@@ -425,6 +468,7 @@ void names(State& s) {
     EnableWindow(s.start,idle && s.stage!=Stage::finished);
     EnableWindow(s.close,idle);
     EnableWindow(s.install,idle);
+    if(s.linkedIn)EnableWindow(s.linkedIn,idle);
 }
 int px(const State& s,double dip){return static_cast<int>(dip*s.scale+.5);}
 SIZE extent(const State& s) {
@@ -438,6 +482,7 @@ void placement(State& s) {
     MoveWindow(s.menu,pad+px(s,36),pad+px(s,278),px(s,422),px(s,57),FALSE);
     MoveWindow(s.start,pad+px(s,36),pad+px(s,336),px(s,422),px(s,56),FALSE);
     MoveWindow(s.install,pad+px(s,35),pad+px(s,420),px(s,424),px(s,55),FALSE);
+    if(s.linkedIn)MoveWindow(s.linkedIn,pad+px(s,241),pad+px(s,510),px(s,121),px(s,22),FALSE);
 }
 void scaleToMonitor(State& s,double scale,const RECT& a) {
     const double w=static_cast<double>(a.right-a.left),h=static_cast<double>(a.bottom-a.top);
@@ -509,8 +554,8 @@ void paintMain(State& s,Graphics& g,ULONGLONG now) {
     const float size=121.f+11.f*arrive;
     s.logo.paint(g,(Width-size)/2,44.f-11.f*arrive,size);
     successBadge(g,s.success.value(now,455,.68));
-    const wchar_t* title=s.stage==Stage::busy?L"Installing FileOrbit":
-        s.stage==Stage::finished?L"FileOrbit is Ready":L"Install FileOrbit";
+    const wchar_t* title=s.stage==Stage::busy?L"Installing FilesOrbit":
+        s.stage==Stage::finished?L"FilesOrbit is Ready":L"Install FilesOrbit";
     const wchar_t* subtitle=s.stage==Stage::finished?L"Convert files right from File Explorer.":
         s.stage==Stage::busy?L"Getting your workspace ready…":L"Convert files right from File Explorer.";
     ink(g,title,33,4,176,486,54,Color(15,26,51),true);
@@ -527,11 +572,17 @@ void paintMain(State& s,Graphics& g,ULONGLONG now) {
         }
     }
     if(s.stage==Stage::idle) {
-        s.shield.paint(g,153,499,16);
-        ink(g,s.status.c_str(),14,175,493,197,28,Color(74,98,132),false,false);
+        const float shift=11.f;
+        s.shield.paint(g,153,499-shift,16);
+        ink(g,s.status.c_str(),14,175,493-shift,197,28,Color(74,98,132),false,false);
     } else {
-        ink(g,s.status.c_str(),13.5f,37,492,420,34,
+        const bool footer=s.stage!=Stage::busy;
+        ink(g,s.status.c_str(),13.5f,37,footer?486.f:492.f,420,footer?24.f:34.f,
             s.stage==Stage::failed?Color(151,28,48):Color(56,78,115),false,true,true);
+    }
+    if(s.stage!=Stage::busy) {
+        ink(g,L"Developed by:",12.5f,142,510,97,21,Color(74,98,132),false,false);
+        if(!s.linkedIn)ink(g,linkedInLabel,12.5f,241,510,121,21,Color(74,98,132),false,false);
     }
 }
 void paintButton(State& s,Graphics& g,HWND button,int id,float x,float y,ULONGLONG now) {
@@ -579,6 +630,14 @@ void paintButton(State& s,Graphics& g,HWND button,int id,float x,float y,ULONGLO
         g.DrawLine(&topLine,17.f+pad,y0+1.6f,407.f-pad,y0+1.6f);
         ink(g,caption(s).c_str(),18,0,press,424,55,Color(255,255,255),true);
         if(focus)edged(g,Color(229,246,255),3+pad,3+2*press,418-2*pad,49-4*press,12);
+    } else if(id==LinkedIn) {
+        const bool active=s.hot==LinkedIn || focus || down;
+        const auto linkColor=s.contrast?Color(12,36,80):
+            (active?Color(16,52,125):Color(37,76,153));
+        ink(g,linkedInLabel,12.5f,0,0,121,21,linkColor,false,false);
+        if(focus)edged(g,linkColor,1,1,119,19,7);
+        Pen underline(linkColor,1.f);
+        g.DrawLine(&underline,0.f,17.f,88.f,17.f);
     } else if(id==Close) {
         if((s.hot==Close || down) && !disabled)solid(g,Color(219,233,255),0,0,35,35,11);
         s.xicon.paint(g,9,9,17);
@@ -604,6 +663,7 @@ bool present(State& s,ULONGLONG now) {
         paintButton(s,g,s.start,Startup,36,336,now);
         paintButton(s,g,s.install,Install,35,420,now);
         paintButton(s,g,s.close,Close,447,13,now);
+        if(s.linkedIn && s.stage!=Stage::busy)paintButton(s,g,s.linkedIn,LinkedIn,241,510,now);
         g.Flush(FlushIntentionSync);
     }
     back.fringe.composite(back.bytes);
@@ -639,6 +699,11 @@ LRESULT CALLBACK control(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR,DWORD_PTR re
     case WM_PAINT:{PAINTSTRUCT p{};BeginPaint(h,&p);EndPaint(h,&p);return 0;}
     case WM_ERASEBKGND:return 1;
     case WM_PRINTCLIENT:return 0;
+    case WM_SETCURSOR:
+        if(GetDlgCtrlID(h)==LinkedIn && IsWindowEnabled(h)){
+            SetCursor(LoadCursorW(nullptr,IDC_HAND));return TRUE;
+        }
+        break;
     case WM_MOUSEMOVE:{
         const int id=GetDlgCtrlID(h);
         if(s.hot!=id) {
@@ -681,8 +746,9 @@ LRESULT CALLBACK wnd(HWND h,UINT msg,WPARAM w,LPARAM l) {
         };
         s->menu=button(Menu,L"Add to right-click menu");
         s->start=button(Startup,L"Start when I sign in");
-        s->install=button(Install,L"Install FileOrbit");
+        s->install=button(Install,L"Install FilesOrbit");
         s->close=button(Close,L"Close installer");
+        if(linkedInUrl[0])s->linkedIn=button(LinkedIn,linkedInLabel);
         if(!s->menu || !s->start || !s->install || !s->close)return -1;
         names(*s);
         return 0;
@@ -714,6 +780,12 @@ LRESULT CALLBACK wnd(HWND h,UINT msg,WPARAM w,LPARAM l) {
     case WM_COMMAND:
         if(HIWORD(w)!=BN_CLICKED)break;
         if(LOWORD(w)==Close){SendMessageW(h,WM_CLOSE,0,0);return 0;}
+        if(LOWORD(w)==LinkedIn && s->linkedIn && IsWindowEnabled(s->linkedIn)){
+            const auto opened=ShellExecuteW(h,L"open",linkedInUrl,nullptr,nullptr,SW_SHOWNORMAL);
+            if(reinterpret_cast<INT_PTR>(opened)<=32)
+                MessageBoxW(h,L"Windows could not open LinkedIn in your browser.",L"FilesOrbit Setup",MB_OK|MB_ICONINFORMATION);
+            return 0;
+        }
         if(s->stage==Stage::finished && LOWORD(w)==Install){DestroyWindow(h);return 0;}
         if(s->stage==Stage::busy || s->stage==Stage::finished)return 0;
         switch(LOWORD(w)){
@@ -795,7 +867,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR arguments,int) {
                 MONITORINFO mi{sizeof(mi),{},{},0};
                 GetMonitorInfoW(monitor,&mi);
                 const auto a=mi.rcWork;
-                HWND win=CreateWindowExW(WS_EX_CONTROLPARENT|WS_EX_APPWINDOW|WS_EX_LAYERED,CLS,L"Install FileOrbit",
+                HWND win=CreateWindowExW(WS_EX_CONTROLPARENT|WS_EX_APPWINDOW|WS_EX_LAYERED,CLS,L"Install FilesOrbit",
                     WS_POPUP|WS_SYSMENU,a.left,a.top,Width,Height,nullptr,nullptr,instance,&s);
                 if(!win)code=8;
                 else {
@@ -814,7 +886,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR arguments,int) {
                         SetFocus(s.install);
                         queueFrame(s);
                     }else{
-                        MessageBoxW(nullptr,L"Setup could not draw its window.",L"FileOrbit Setup",MB_OK|MB_ICONERROR);
+                        MessageBoxW(nullptr,L"Setup could not draw its window.",L"FilesOrbit Setup",MB_OK|MB_ICONERROR);
                         DestroyWindow(win);
                     }
                     MSG msg{};

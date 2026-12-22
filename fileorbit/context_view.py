@@ -64,6 +64,8 @@ class ContextView:
         self.started=self.now()
         self.wait=app.root.after(0,self.show)
         for i,p in enumerate(self.paths[:3] if not self.folder else ()):
+            if core.family(p)=='video':
+                continue
             token=app.submit('orbit_preview',(p,),lambda ok,payload,j=i:self.preview(j,ok,payload))
             self.tokens.append(token)
         if app.conf['list']:
@@ -96,6 +98,8 @@ class ContextView:
             return ['Back','Startup','Shortcut','Motion','OCR language','List view','Exit FileOrbit']
         if self.folder:
             return ['Back','Preferences','List view']
+        if any(core.family(p)=='video' for p in self.paths):
+            return ['Back','Create ZIP','Preferences','List view']
         if len(self.paths)==1:
             other=(['Duplicate','Remove metadata']+(['OCR to Text'] if self.app.engine.is_file() else [])
                    if core.family(self.paths[0])=='image' else
@@ -379,8 +383,8 @@ class ContextView:
             self.layer=None
         if self.picker:
             return
-        self.picker=self.app.panel('FileOrbit actions',355,455,point=self.point)
-        self.picker.title('FileOrbit actions')
+        self.picker=self.app.panel('FilesOrbit actions',355,455,point=self.point)
+        self.picker.title('FilesOrbit actions')
         self.picker.protocol('WM_DELETE_WINDOW',self.close)
         self.list_buttons()
 
@@ -441,7 +445,7 @@ class ContextView:
                     platform.startup(self.app.launcher,not platform.startup())
                 except (OSError,ValueError) as e:
                     self.close()
-                    self.app.info('FileOrbit',str(e))
+                    self.app.info('FilesOrbit',str(e))
                     return
             self.list_buttons() if self.picker else self.schedule()
         elif k=='Motion':
@@ -479,7 +483,7 @@ class ContextView:
             self.app.save_settings()
         except OSError as e:
             self.close()
-            self.app.info('FileOrbit',str(e))
+            self.app.info('FilesOrbit',str(e))
             return
         self.list_buttons() if self.picker else self.schedule()
 

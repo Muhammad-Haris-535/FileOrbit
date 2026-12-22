@@ -1,7 +1,7 @@
 1 ICON "../installer/fileorbit.ico"
 1 24 "../build/launcher.manifest"
 #define FO_FILE_TYPE 1
-#define FO_DESCRIPTION "FileOrbit Launcher"
+#define FO_DESCRIPTION "FilesOrbit"
 #define FO_INTERNAL_NAME "FileOrbit"
 #define FO_ORIGINAL_FILENAME "FileOrbit.exe"
 #include "../build/version.rcinc"

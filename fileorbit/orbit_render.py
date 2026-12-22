@@ -18,7 +18,7 @@ RADIUS=154
 DIAMETER=42
 SHADOW_MARGIN=14
 ICONS={
- 'To PDF':'to-pdf','Change Format':'format','Convert All':'format','Compress':'compress',
+ 'Convert to MP4':'format','Convert Video':'format','To PDF':'to-pdf','Change Format':'format','Convert All':'format','Compress':'compress',
  'Compress All':'compress','Crop':'crop','Resize':'resize','Resize All':'resize',
  'Rotate':'rotate','Rotate All':'rotate','Duplicate':'duplicate','More':'more',
  'To Images':'image','To Word':'word','Split':'split','Merge':'merge','Organize':'organize',
@@ -26,6 +26,7 @@ ICONS={
  'Separate PDFs':'pages','Rename Copies':'rename','Extract Text':'text','OCR to Text':'ocr',
  'Remove metadata':'info','Searchable PDF':'ocr','Back':'back','Exit FileOrbit':'close',
  'Preferences':'organize','Startup':'startup','Motion':'cursor','Shortcut':'cursor',
+ 'Capture screenshot':'capture-camera','Capture recording':'capture-video','Capture settings':'organize',
  'OCR language':'ocr','List view':'pages','Use orbit':'rotate','folder':'folder',
 }
 def icon_for(action):
@@ -482,6 +483,7 @@ class Renderer:
         self.preview_sources=()
         self.preview_art=()
         self._tiles={}
+        self._center_logo=None
 
     def _prepare(self,previews):
         if len(previews)==len(self.preview_sources) and all(a is b for a,b in zip(previews,self.preview_sources)):
@@ -520,7 +522,7 @@ class Renderer:
 
     def draw(self,actions,previews,title,*,travel=1,ring=1,opacity=1,
              geometry=None,previous=None,HighContrast=False,waiting=False,fill=(0,0,0,0),folder=False,
-             help_text=None, help_prompt=False):
+             help_text=None, help_prompt=False, center_logo=None):
         im=self.canvas
         im.paste(fill,(0,0,*self.layout.size))
         s=self.layout.scale
@@ -532,6 +534,13 @@ class Renderer:
         if opacity>.005 and ring>.03:
             disc=_disk(max(30,round(OUTER*s)),HighContrast)
             _over(im,disc,*c,opacity*unit(ring*2.8))
+        if center_logo is not None:
+            if self._center_logo is None or self._center_logo[0] is not center_logo:
+                logo=center_logo.copy()
+                logo.thumbnail((max(1,round(103*s)),)*2,Image.Resampling.LANCZOS)
+                self._center_logo=(center_logo,logo)
+            _over(im,self._center_logo[1],*c,opacity)
+            return im
         if help_text and ring>.12:
             label,description=help_text
             strength=opacity*unit(ring*3)

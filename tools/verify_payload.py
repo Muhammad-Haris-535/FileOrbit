@@ -13,7 +13,7 @@ def main():
         if not p.is_file() or file_digest(p.open('rb'),'sha256').hexdigest()!=digest:
             print('A packaged file did not match its SHA-256:',relative)
             return 1
-    for relative in ('runtime/python.exe','runtime/pythonw.exe','FileOrbitBridge.dll','ocr/tesseract.exe'):
+    for relative in ('runtime/python.exe','runtime/pythonw.exe','runtime/FileOrbitRuntime.exe','FileOrbitBridge.dll','ocr/tesseract.exe'):
         with (root/relative).open('rb') as h:
             if h.read(2)!=b'MZ':
                 return 2
@@ -35,7 +35,7 @@ def main():
         if not features.check(f):
             print('Missing image codec:',f)
             return 3
-    print('FileOrbit offline payload SHA-256, PE x64 and engine imports verified.')
+    print('FilesOrbit offline payload SHA-256, PE x64 and engine imports verified.')
     return 0
 
 if __name__=='__main__':

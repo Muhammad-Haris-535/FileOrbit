@@ -66,6 +66,10 @@ def capabilities(paths):
     types={family(p) for p in paths}
     if not paths or len(paths)>MAX_ITEMS or 'other' in types:
         return []
+    if types=={'video'} and len(paths)==1:
+        return ['Convert to MP4','Convert Video','More']
+    if 'video' in types:
+        return ['Create ZIP','More']
     if types=={'image'}:
         if len(paths)>1:
             return ['Combine to PDF','Convert All','Compress All','Separate PDFs','Resize All','Rotate All','Rename Copies','More']

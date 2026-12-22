@@ -81,7 +81,7 @@ class ReceiptUITests(unittest.TestCase):
         Image.new('RGB',(115,90),(28,71,95)).save(original)
         with patch.object(export_result.win,'workarea',return_value=(0,0,1280,820,1.0)):
             self.app.export('convert',(str(original),str(out)))
-            d = self.wait_title('Export complete  ·  FileOrbit')
+            d = self.wait_title('Export complete  ·  FilesOrbit')
         with Image.open(out) as decoded:
             self.assertEqual(decoded.size,(115,90))
             self.assertEqual(decoded.format,'JPEG')
@@ -144,7 +144,7 @@ class ReceiptUITests(unittest.TestCase):
         first=self.wait_context()
         with patch.object(self.app,'save_as',return_value=str(output)):
             first.act('To PDF')
-            receipt=self.wait_title('Export complete  ·  FileOrbit')
+            receipt=self.wait_title('Export complete  ·  FilesOrbit')
         self.assertTrue(first.closed)
         self.assertIsNone(self.app.context)
         self.assertEqual(len(PdfReader(output).pages),1)

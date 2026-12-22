@@ -7,7 +7,7 @@
 205 RCDATA "../Icons/Raster/shield-grey.png"
 206 RCDATA "../Icons/Raster/close-grey.png"
 #define FO_FILE_TYPE 1
-#define FO_DESCRIPTION "FileOrbit Setup"
+#define FO_DESCRIPTION "FilesOrbit Setup"
 #define FO_INTERNAL_NAME "FileOrbit Setup"
-#define FO_ORIGINAL_FILENAME "FileOrbit-Setup.exe"
+#define FO_ORIGINAL_FILENAME "FilesOrbit-Setup.exe"
 #include "../build/version.rcinc"

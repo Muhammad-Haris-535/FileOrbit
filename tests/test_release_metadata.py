@@ -25,16 +25,17 @@ class ReleaseMetadataTest(unittest.TestCase):
             root = Path(temp)
             (root / "bridge").mkdir()
             (root / "bridge" / "launcher.manifest").write_bytes((ROOT / "bridge" / "launcher.manifest").read_bytes())
-            product = {"name": "FileOrbit", "publisher": "FileOrbit", "version": "0.2.2",
+            product = {"name": "FilesOrbit", "publisher": "FilesOrbit", "version": "0.2.2",
                        "bridge_clsid": "{12345678-12AB-34CD-8081-020304050607}"}
             (root / "product.json").write_text(json.dumps(product), encoding="utf-8")
             version.write_version(root)
             resource = (root / "build" / "version.rcinc").read_text(encoding="ascii")
             self.assertIn('#define FO_WIN_VERSION 0,2,2,0', resource)
+            self.assertIn('#define FO_PRODUCT "FilesOrbit"', resource)
             header = (root / "build" / "bridge-clsid.h").read_text(encoding="ascii")
             self.assertIn('FO_BRIDGE_CLSID_W L"{12345678-12AB-34CD-8081-020304050607}"', header)
             self.assertIn('FO_BRIDGE_CLSID_INIT {0x12345678,0x12ab,0x34cd,{0x80,0x81,0x02,0x03,0x04,0x05,0x06,0x07}}', header)
-            for item in ("Launcher", "Setup"):
+            for item in ("Launcher", "Setup", "Runtime"):
                 path = root / "build" / f"{item.lower()}.manifest"
                 identity = ET.parse(path).getroot().find(f"{{{version.ASM_V1}}}assemblyIdentity")
                 self.assertEqual(identity.get("name"), f"FileOrbit.{item}")

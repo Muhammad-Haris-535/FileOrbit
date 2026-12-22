@@ -64,6 +64,12 @@ def main():
     if present!=ocr_lock:
         raise ValueError('Private OCR runtime does not match windows-ocr.lock.json.')
     shutil.copytree(ocr_root,payload/'ocr')
+    video_root=root/'vendor'/'video-tools'
+    video_lock=json.loads((tools/'windows-video.lock.json').read_text(encoding='utf-8'))
+    video_files={p.relative_to(video_root).as_posix():digest(p) for p in video_root.rglob('*') if p.is_file()}
+    if video_files!=video_lock:
+        raise ValueError('Offline FFmpeg tools do not match windows-video.lock.json.')
+    shutil.copytree(video_root,payload/'video-tools')
     for assets in ('Brand','Icons'):
         shutil.copytree(root/assets,payload/assets)
     shutil.copytree(root/'fileorbit',payload/'fileorbit',ignore=shutil.ignore_patterns('__pycache__'))
@@ -71,7 +77,8 @@ def main():
         shutil.copy2(root/item,payload/item)
     shutil.copy2(tools/'verify_payload.py',payload/'verify_payload.py')
     shutil.copy2(stage/'FileOrbitBridge.dll',payload/'FileOrbitBridge.dll')
-    for path in (stage/'FileOrbit.exe',payload/'FileOrbitBridge.dll',runtime/'pythonw.exe',payload/'ocr'/'tesseract.exe'):
+    shutil.copy2(stage/'FileOrbitRuntime.exe',runtime/'FileOrbitRuntime.exe')
+    for path in (stage/'FileOrbit.exe',payload/'FileOrbitBridge.dll',runtime/'pythonw.exe',runtime/'FileOrbitRuntime.exe',payload/'ocr'/'tesseract.exe',payload/'video-tools'/'ffmpeg.exe',payload/'video-tools'/'ffprobe.exe'):
         with path.open('rb') as f:
             if f.read(2)!=b'MZ':
                 raise ValueError(f'{path.name} not PE')

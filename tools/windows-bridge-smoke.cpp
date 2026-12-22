@@ -85,7 +85,7 @@ static bool check_menu_icon(HMENU menu) {
 }
 static int wait_for_wheel(ULONGLONG started,ULONGLONG sent) {
     do {
-        const HWND wheel=FindWindowW(nullptr,L"FileOrbit actions");
+        const HWND wheel=FindWindowW(nullptr,L"FilesOrbit actions");
         if(wheel && IsWindowVisible(wheel)) {
             DWORD pid=0; GetWindowThreadProcessId(wheel,&pid);
             std::printf("Invoke return: %llu ms; visible HWND: %llu ms; Win32 resident PID: %lu\n",
@@ -149,7 +149,7 @@ static int run_folder(PCWSTR folder) {
     const DWORD attrs=GetFileAttributesW(folder);
     if(attrs==INVALID_FILE_ATTRIBUTES || !(attrs&FILE_ATTRIBUTE_DIRECTORY) ||
        (attrs&FILE_ATTRIBUTE_REPARSE_POINT)) return 13;
-    if (FindWindowW(nullptr,L"FileOrbit actions")) {
+    if (FindWindowW(nullptr,L"FilesOrbit actions")) {
         std::puts("An existing wheel is open. Close it before a new sample.");
         return 9;
     }
@@ -157,7 +157,7 @@ static int run_folder(PCWSTR folder) {
     wchar_t label[256]{};
     DWORD size=sizeof(label);
     if(RegGetValueW(HKEY_CURRENT_USER,verb_key,nullptr,RRF_RT_REG_SZ,nullptr,label,&size)!=ERROR_SUCCESS ||
-       std::wcscmp(label,L"FileOrbit: Folder tools")!=0) return 14;
+       std::wcscmp(label,L"FilesOrbit: Folder tools")!=0) return 14;
     const std::wstring cmd_key=std::wstring(verb_key)+L"\\command";
     wchar_t registered[32768]{};
     size=sizeof(registered);
@@ -260,9 +260,9 @@ static int run(PCWSTR file,bool check_icon) {
     const bool icon_ok=!check_icon || (SUCCEEDED(added) && check_menu_icon(menu));
     DestroyMenu(menu);
     if (!chk("Register menu item",added) || HRESULT_CODE(added)!=1 || !label_len ||
-        std::wcscmp(label,L"FileOrbit")!=0) return 8;
+        std::wcscmp(label,L"FilesOrbit")!=0) return 8;
     if(!icon_ok) return 12;
-    if (FindWindowW(nullptr,L"FileOrbit actions")) {
+    if (FindWindowW(nullptr,L"FilesOrbit actions")) {
         std::puts("An existing wheel is open. Close it before a new sample.");
         return 9;
     }

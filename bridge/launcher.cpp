@@ -43,12 +43,12 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int) {
     std::wstring local;
     if(folderMode) {
         if(folder.empty()) {
-            MessageBoxW(nullptr,L"Choose one regular folder on a local drive, not a drive root or a shortcut.",L"FileOrbit",MB_ICONINFORMATION|MB_OK);
+            MessageBoxW(nullptr,L"Choose one regular folder on a local drive, not a drive root or a shortcut.",L"FilesOrbit",MB_ICONINFORMATION|MB_OK);
             return 5;
         }
         local=fileOrbitLocalPath();
         if(FAILED(fileOrbitPublishSelection(local,{folder},nullptr,request))) {
-            MessageBoxW(nullptr,L"FileOrbit could not open the folder tools. Check your Windows permissions and try again.",L"FileOrbit",MB_ICONERROR|MB_OK);
+            MessageBoxW(nullptr,L"FilesOrbit could not open the folder tools. Check your Windows permissions and try again.",L"FilesOrbit",MB_ICONERROR|MB_OK);
             return 6;
         }
         arg=L"--tray";
@@ -58,7 +58,10 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int) {
         if(wakeResident(local)) return 0;
     }
     const auto dir=root+L"\\versions\\"+version;
-    const auto py=dir+L"\\runtime\\pythonw.exe";
+    auto py=dir+L"\\runtime\\FileOrbitRuntime.exe";
+    // A failed upgrade can roll the active registry pointer back to an older release.
+    if(GetFileAttributesW(py.c_str())==INVALID_FILE_ATTRIBUTES)
+        py=dir+L"\\runtime\\pythonw.exe";
     const auto script=dir+L"\\launch.py";
     auto cmd=L"\""+py+L"\" \""+script+L"\" "+arg;
     STARTUPINFOW si{};
@@ -66,7 +69,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int) {
     PROCESS_INFORMATION pi{};
     if(!CreateProcessW(py.c_str(),cmd.data(),nullptr,nullptr,FALSE,CREATE_UNICODE_ENVIRONMENT,nullptr,dir.c_str(),&si,&pi)) {
         if(!request.empty()) DeleteFileW(request.c_str());
-        if(arg.empty() || folderMode) MessageBoxW(nullptr,L"The offline runtime could not start. Re-run FileOrbit Setup.",L"FileOrbit",MB_ICONERROR|MB_OK);
+        if(arg.empty() || folderMode) MessageBoxW(nullptr,L"The offline runtime could not start. Re-run FilesOrbit Setup.",L"FilesOrbit",MB_ICONERROR|MB_OK);
         return 4;
     }
     CloseHandle(pi.hThread);

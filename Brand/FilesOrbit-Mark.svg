@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="tile" x1="4" y1="3" x2="62" y2="62" gradientUnits="userSpaceOnUse"><stop stop-color="#458bff"/><stop offset=".52" stop-color="#2355e0"/><stop offset="1" stop-color="#152a8b"/></linearGradient>
+    <linearGradient id="glass" x1="16" y1="15" x2="47" y2="49" gradientUnits="userSpaceOnUse"><stop stop-color="#eaf7ff"/><stop offset="1" stop-color="#8bbcff"/></linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#tile)"/>
+  <rect x="2.7" y="2.7" width="58.6" height="58.6" rx="16.3" stroke="#c6e2ff" stroke-opacity=".44" stroke-width="1.4"/>
+  <path d="M20 18h8.5l4.1 5.1H44a4 4 0 0 1 4 4V42a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V22a4 4 0 0 1 4-4Z" fill="#eef8ff" fill-opacity=".14" stroke="url(#glass)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M16.2 29.5h31.6" stroke="#d3eaff" stroke-opacity=".75" stroke-width="2"/>
+  <path d="M15.6 33.6C8.3 40.8 12.8 48.2 24 45.1c12.3-3.4 23.9-12 28-19.1 2.5-4.6.1-7.1-4.7-6.8" stroke="#f6fcff" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="48" cy="18.5" r="3" fill="#f6fcff"/>
+</svg>

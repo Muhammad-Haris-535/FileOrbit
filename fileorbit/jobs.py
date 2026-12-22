@@ -18,6 +18,9 @@ def output_name(folder, stem, ext, suffix=''):
     return candidate
 
 def run(task, args):
+    if task=='video_convert':
+        from .video import convert_video
+        return convert_video(*args)
     if task in ('inspect','orbit_preview'):
         p=args[0]
         if c.family(p)=='pdf':
@@ -157,7 +160,18 @@ def worker(sender, task, args, staging):
     # Unique name prefix allows the parent to clean this job's uncommitted siblings after a crash/cancel.
     c.STAGING_PREFIX=staging
     try:
-        sender.send((True,run(task,args)))
+        if task=='video_convert':
+            from .video import bind_worker_lifetime, convert_video
+            from .video_progress import EVENT, SAVED_WITH_DAMAGE
+            bind_worker_lifetime()
+            damage=[]
+            result=convert_video(*args, on_progress=lambda event: sender.send((EVENT,event)),
+                                 on_damage=lambda: damage.append(True))
+            if damage:
+                result=(SAVED_WITH_DAMAGE,result)
+        else:
+            result=run(task,args)
+        sender.send((True,result))
     except Exception as e:
         sender.send((False,safe_error(e)))
     finally:

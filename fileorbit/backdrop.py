@@ -20,7 +20,7 @@ def softened(image,physical_size,dpi_scale=1.):
     """Blur at the capture scale, then mix a neutral black into that image once."""
     native_w,native_h=physical_size
     if min(native_w,native_h,image.width,image.height)<1:
-        raise ValueError('Invalid FileOrbit backdrop size.')
+        raise ValueError('Invalid FilesOrbit backdrop size.')
     # Approximate a fixed DIP blur independently of capture size and monitor DPI.
     factor=(image.width/native_w+image.height/native_h)*.5
     blur=image.convert('RGB').filter(ImageFilter.GaussianBlur(max(.38,BLUR_DIP*max(.5,dpi_scale)*factor)))

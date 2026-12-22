@@ -1,7 +1,9 @@
 {
-  "name": "FileOrbit",
-  "publisher": "FileOrbit",
-  "version": "0.2.7",
-  "bridge_clsid": "{6D62A605-B1E2-45EE-AA83-72E7EF5FCE48}",
-  "installer_id": "{7E53D375-E112-487F-A4F6-2C389AF0F320}"
+  "name": "FilesOrbit",
+  "publisher": "Muhammad Haris",
+  "version": "1.1.4",
+  "bridge_clsid": "{D0EE6315-D3A4-49D0-8906-C076816E9366}",
+  "installer_id": "{7E53D375-E112-487F-A4F6-2C389AF0F320}",
+  "donation_url": "https://filesorbit.vercel.app/donate/",
+  "linkedin_profile_url": "https://www.linkedin.com/in/muhammad-haris-dev"
 }

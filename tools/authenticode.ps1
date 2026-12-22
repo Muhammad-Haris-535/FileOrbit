@@ -66,7 +66,7 @@ function Set-FileOrbitSignature {
     $item=Get-Item -LiteralPath $File -ErrorAction Stop
     if ($item.Extension -notin '.exe','.dll') { throw 'Only FileOrbit native EXE/DLL outputs are signed.' }
     $opts=@('sign','/s','My','/sha1',$Config.Thumbprint,'/fd','SHA256',
-        '/tr',$Config.TimestampUrl,'/td','SHA256','/d','FileOrbit')
+        '/tr',$Config.TimestampUrl,'/td','SHA256','/d','FilesOrbit')
     if ($Config.Store -eq 'LocalMachine') { $opts+='/sm' }
     & $Config.SignTool @opts $item.FullName
     if ($LASTEXITCODE -ne 0) { throw "Signing/timestamping failed: $($item.Name)" }

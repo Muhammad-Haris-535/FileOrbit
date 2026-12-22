@@ -11,7 +11,7 @@ from PIL import Image
 from pypdf import PdfWriter
 
 from fileorbit import dialog_chrome
-from fileorbit.app import App
+from fileorbit.app import App, NAME
 
 
 def widgets(parent, cls, **opts):
@@ -57,7 +57,7 @@ class DialogThemeUITests(unittest.TestCase):
         while time.monotonic()<deadline:
             self.root.update()
             for d in widgets(self.root,tk.Toplevel):
-                if d.title()==title+'  ·  FileOrbit' and d.winfo_ismapped():
+                if d.title()==title+'  ·  '+NAME and d.winfo_ismapped():
                     return d
             time.sleep(.015)
         self.fail(f'Modal did not appear: {title}')
@@ -119,7 +119,7 @@ class DialogThemeUITests(unittest.TestCase):
         listing=menu+'.f.l'
         self.assertTrue(d.tk.call('winfo','ismapped',menu))
         self.assertEqual(str(d.tk.call(listing,'cget','-background')),dialog_chrome.CARD)
-        self.screenshot('FileOrbit-026-modal-dropdown.png',d)
+        self.screenshot('File-Orbit-028-modal-dropdown.png',d)
         d.tk.call('event','generate',listing,'<Down>')
         d.tk.call('event','generate',listing,'<Return>')
         self.root.update()
@@ -147,14 +147,14 @@ class DialogThemeUITests(unittest.TestCase):
         self.assertGreaterEqual(save.winfo_height(),26)
         self.assertLessEqual(save.winfo_rooty()+save.winfo_height(),
                              d.winfo_rooty()+d.winfo_height()-4)
-        self.screenshot('FileOrbit-026-modal-export.png',d)
+        self.screenshot('File-Orbit-028-modal-export.png',d)
         with patch.object(self.app,'save_as',return_value=str(output)):
             self.click(save)
             receipt=self.window('Export complete')
         with Image.open(output) as decoded:
             self.assertEqual(decoded.format,'JPEG')
             self.assertEqual(decoded.size,(360,360))
-        self.screenshot('FileOrbit-026-modal-receipt.png',receipt)
+        self.screenshot('File-Orbit-028-modal-receipt.png',receipt)
         self.click(next(widgets(receipt,ttk.Button,text='Close')))
         self.assertFalse(receipt.winfo_exists())
         self.assertTrue(d.winfo_exists())

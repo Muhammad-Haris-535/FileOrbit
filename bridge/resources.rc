@@ -1,7 +1,7 @@
 1 ICON "../installer/fileorbit.ico"
 101 RCDATA "menu-icon.bgra"
 #define FO_FILE_TYPE 2
-#define FO_DESCRIPTION "FileOrbit Explorer Integration"
+#define FO_DESCRIPTION "FilesOrbit Explorer Integration"
 #define FO_INTERNAL_NAME "FileOrbitBridge"
 #define FO_ORIGINAL_FILENAME "FileOrbitBridge.dll"
 #include "../build/version.rcinc"

@@ -1,3 +1,9 @@
+# FilesOrbit 1.1.4 (standalone source)
+
+- Added local rating and optional support reminders and developer credit.
+- Includes offline video conversion and progress, with decoder-damage handling.
+- No analytics, telemetry, or Firebase. No public Setup or Store package is published by this commit.
+
 # Changelog
 
 ## 0.2.7

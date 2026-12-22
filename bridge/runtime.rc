@@ -1,0 +1,7 @@
+1 ICON "../installer/fileorbit.ico"
+1 24 "../build/runtime.manifest"
+#define FO_FILE_TYPE 1
+#define FO_DESCRIPTION "FilesOrbit"
+#define FO_INTERNAL_NAME "FileOrbitRuntime"
+#define FO_ORIGINAL_FILENAME "FileOrbitRuntime.exe"
+#include "../build/version.rcinc"

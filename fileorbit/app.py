@@ -1,5 +1,4 @@
 """FileOrbit desktop entry point and real offline workflow UI."""
-import ctypes as ct
 from collections import deque
 import io
 import json
@@ -19,14 +18,22 @@ from . import jobs
 from .preview_worker import PreviewLane
 from . import platform as win
 from .selection import capabilities, decode_overlay_request, TARGETS
+from .video_formats import VIDEO_EXTS
+from .video_progress import EVENT as VIDEO_PROGRESS_EVENT
+from .video_toast import Shelf as VideoShelf, Row as VideoProgressRow
 from .context_view import ContextView
 from . import dialog_chrome, export_result
+from .capture_palette import CaptureTools, shortcut_text
+from .feedback_panel import Feedback
+from .hotkeys import (HotkeyWindow, CONTROL_ALT, CAPTURE_MODIFIERS, SELECTION_SLOTS,
+                      CAPTURE_SLOTS, DEFAULT_CAPTURE_KEY, capture_key_code,
+                      normalize_capture_key, key_code)
 from .winlayer import system_visuals
 
 PRODUCT=json.loads((Path(__file__).resolve().parent.parent/'product.json').read_text(encoding='utf-8'))
 NAME=PRODUCT['name']
 VERSION=PRODUCT['version']
-FILTERS=[('Supported images and PDFs','*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff *.avif *.ico *.pdf'),('All files','*')]
+FILTERS=[('Supported images and PDFs','*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff *.avif *.ico *.pdf'),('Videos',' '.join('*.'+ext for ext in sorted(VIDEO_EXTS))),('All files','*')]
 ACCENT='#3264E8'
 
 def tk_image(data):
@@ -58,24 +65,39 @@ class App:
         self.in_tick=False
         self.fast_tick=False
         self.closing=False
+        self.capture_exiting=False
+        self.capture_retry=None
+        self.hotkey_host=None
+        self.capture_key_active=False
+        self.hotkey=False
+        self.capture=CaptureTools(self)
+        self.feedback=Feedback(self,PRODUCT)
         app_dir=Path(__file__).resolve().parent.parent
-        installed=app_dir.parent.name=='versions' and (app_dir/'runtime'/'pythonw.exe').exists()
+        installed=app_dir.parent.name=='versions' and (app_dir/'runtime'/'FileOrbitRuntime.exe').is_file()
         self.launcher=str(app_dir.parents[1]/'FileOrbit.exe') if installed else None
         self.engine=app_dir/'ocr'/'tesseract.exe' if installed else Path(os.getenv('FILEORBIT_TEST_OCR','/nonexistent'))
         if win.WINDOWS:
             self.start_tray()
+            try:
+                self.hotkey_host=HotkeyWindow(root)
+            except OSError:
+                # The tray is still a way to reach all actions when Windows
+                # has unavailable global keyboard registration.
+                self.hotkey_host=None
             self.bind_hotkey()
+            self.capture_key_active=self.bind_capture_shortcut()
             self.root.after_idle(self.start_inbox)
         self.tick_id=self.root.after(0,self.tick)
 
     def load_settings(self):
-        default={'version':1,'list':False,'motion':True,'ocr':'eng','hotkey':'Space','theme':'Light'}
+        default={'version':1,'list':False,'motion':True,'ocr':'eng','hotkey':'Space','capture_key':DEFAULT_CAPTURE_KEY,'theme':'Light'}
         try:
             payload=json.loads((win.BASE/'settings.json').read_text(encoding='utf-8'))
             if payload.get('version')==1:
                 default.update({k:v for k,v in payload.items() if k in default and type(v)==type(default[k])})
         except (OSError,ValueError,AttributeError):
             pass
+        default['capture_key']=normalize_capture_key(default['capture_key'])
         return default
 
     def save_settings(self):
@@ -98,17 +120,51 @@ class App:
                 self.wake_from_thread(False)
             return pystray.MenuItem(label,execute,default=default)
         self.tray=pystray.Icon(NAME,im,NAME,pystray.Menu(
-            item('Open files',self.browse,True),item('Active jobs',self.active_jobs),
+            item('Open files',self.browse,True),item('Capture tools',self.capture.open),item('Active jobs',self.active_jobs),
             item('Help',self.help),item('Exit',self.exit)))
         self.tray.run_detached()
 
     def bind_hotkey(self):
-        u=ct.windll.user32
-        u.UnregisterHotKey(None,4890)
-        val=self.conf['hotkey'].upper()
-        code=32 if val=='SPACE' else (ord(val) if len(val)==1 and val.isascii() and val.isalnum() else 32)
-        self.hotkey=bool(u.RegisterHotKey(None,4890,1|2|0x4000,code))
-        return self.hotkey
+        host=self.hotkey_host
+        result=bool(host and host.bind(SELECTION_SLOTS,CONTROL_ALT,
+                                      key_code(self.conf['hotkey']) or 32,self.open_keyboard_selection))
+        self.hotkey=bool(host and SELECTION_SLOTS in host.bindings.active)
+        return result
+
+    def open_keyboard_selection(self):
+        if self.closing or self.capture_exiting or self.browsing:
+            return
+        paths=win.same_explorer_selection()
+        self.open_context(paths,win.cursor()) if paths else self.browse()
+
+    def bind_capture_shortcut(self,value=None,*,commit=None):
+        host=self.hotkey_host
+        code=capture_key_code(value if value is not None else self.conf['capture_key'])
+        if not host or code is None:
+            return False
+        return host.bind(CAPTURE_SLOTS,CAPTURE_MODIFIERS,code,self.capture.open,commit=commit)
+
+    def set_capture_shortcut(self,value):
+        if capture_key_code(value) is None:
+            return False,'Choose an available function key.'
+        old=self.conf['capture_key']
+        def persist():
+            self.conf['capture_key']=normalize_capture_key(value)
+            try:
+                self.save_settings()
+            except OSError:
+                self.conf['capture_key']=old
+                raise
+        try:
+            if win.WINDOWS:
+                if not self.bind_capture_shortcut(value,commit=persist):
+                    return False,'That key is already in use or unavailable. Choose another.'
+                self.capture_key_active=True
+            else:
+                persist()
+        except OSError:
+            return False,'The shortcut setting could not be saved.'
+        return True,''
 
     def start_inbox(self):
         if self.closing:
@@ -159,12 +215,6 @@ class App:
                 self.tick_id=self.root.after(delay,self.tick)
 
     def work_tick(self):
-        if win.WINDOWS and getattr(self,'hotkey',False):
-            msg=win.wt.MSG()
-            while ct.windll.user32.PeekMessageW(ct.byref(msg),None,0x0312,0x0312,1):
-                paths=win.same_explorer_selection()
-                # Shell automation may not expose the Desktop view on every Windows build.
-                self.open_context(paths,win.cursor()) if paths else self.browse()
         while True:
             try:
                 fn=self.events.get_nowait()
@@ -193,9 +243,12 @@ class App:
                     except OSError:
                         pass
         if any(req[2]==2 for req in self.requests):
+            self.requests=deque(req for req in self.requests if req[2]!=2)
             self.exit(force=True)
             return
-        if self.requests and self.context is None and not self.browsing:
+        if getattr(self,'capture_exiting',False):
+            return
+        if self.requests and self.context is None and not self.browsing and not self.feedback.prompt:
             paths,point,flag,bounds=self.requests.popleft()
             if flag==2:
                 self.exit(force=True)
@@ -211,12 +264,24 @@ class App:
         for token,(proc,pipe,deadline,callback,dialog,dirs) in list(self.active.items()):
             if token not in self.active:
                 continue
-            if pipe.poll() or not proc.is_alive() or time.monotonic()>deadline:
-                try:
-                    result=pipe.recv() if pipe.poll() else (False,'The worker stopped or reached its time limit.')
-                except (EOFError,OSError):
-                    result=(False,'The worker exited unexpectedly.')
-                self.retire(token)
+            result=None
+            try:
+                for _ in range(16):
+                    if not pipe.poll():
+                        break
+                    event=pipe.recv()
+                    if event[0]==VIDEO_PROGRESS_EVENT:
+                        if isinstance(dialog,VideoProgressRow):
+                            dialog.update_video(event[1])
+                        continue
+                    result=event
+                    break
+            except (EOFError,OSError):
+                result=(False,'The worker exited unexpectedly.')
+            if result is None and (time.monotonic()>deadline or (not proc.is_alive() and not pipe.poll())):
+                result=(False,'The worker stopped or reached its time limit.')
+            if result is not None:
+                self.retire(token,result)
                 callback(*result)
         while self.queue and len(self.active)<2:
             self.start_job(*self.queue.popleft())
@@ -229,7 +294,12 @@ class App:
             return token
         dialog=None
         if show:
-            dialog=Progress(self,owner or self.root,token)
+            if task=='video_convert':
+                if getattr(self,'video_shelf',None) is None:
+                    self.video_shelf=VideoShelf(self)
+                dialog=self.video_shelf.add(token,Path(args[0]).name)
+            else:
+                dialog=Progress(self,owner or self.root,token)
         self.queue.append((token,task,args,callback,dialog,dirs))
         self.expedite()
         return token
@@ -243,16 +313,20 @@ class App:
         except (OSError,RuntimeError):
             send.close()
             recv.close()
-            if dialog:
+            if isinstance(dialog,VideoProgressRow):
+                dialog.finish(False,'Could not start an offline worker.')
+            elif dialog:
                 dialog.destroy()
             callback(False,'Could not start an offline worker.')
             return
         send.close()
-        self.active[token]=(proc,recv,time.monotonic()+(3600 if task=='zip_folder' else (100 if dialog else 45)),callback,dialog,dirs)
-        if dialog:
+        self.active[token]=(proc,recv,time.monotonic()+(3600 if task in ('zip_folder','video_convert') else (100 if dialog else 45)),callback,dialog,dirs)
+        if isinstance(dialog,VideoProgressRow):
+            dialog.start()
+        elif dialog:
             dialog.label.configure(text='Processing locally…')
 
-    def retire(self,token):
+    def retire(self,token,result=None):
         proc,pipe,deadline,callback,dialog,dirs=self.active.pop(token)
         proc.join(.08)
         if proc.is_alive():
@@ -267,7 +341,9 @@ class App:
                     p.unlink()
                 except OSError:
                     pass
-        if dialog:
+        if result is not None and isinstance(dialog,VideoProgressRow):
+            dialog.finish(*result)
+        elif dialog:
             dialog.destroy()
         return callback
 
@@ -296,7 +372,10 @@ class App:
         self.info(NAME,f'{len(self.active)} running, {len(self.queue)} queued. Use Cancel on a job window to stop it.')
 
     def help(self):
-        self.info(NAME,'Windows 11: Show more options → FileOrbit.\nWindows 10: FileOrbit in the classic menu.\nYou can also browse from this app. No network is required.\nPDF-to-Word fidelity is limited; scanned pages require installed local OCR.')
+        self.info(NAME,(f'Windows 11: Show more options → {NAME}.\n'
+                        f'Windows 10: {NAME} in the classic menu.\n'
+                        f'Capture tools: {shortcut_text(self.conf)} or use the tray menu.\n'
+                        'PDF-to-Word layout is approximate. Text reading and captures stay on this device.'))
 
     def change_shortcut(self):
         old=self.conf['hotkey']
@@ -316,11 +395,14 @@ class App:
         self.save_settings()
 
     def browse(self):
-        if self.browsing:
+        if self.browsing or self.feedback.before_use(self._browse):
             return
+        self._browse()
+
+    def _browse(self):
         self.browsing=True
         try:
-            paths=filedialog.askopenfilenames(parent=self.root,title='Choose files for FileOrbit',filetypes=FILTERS)
+            paths=filedialog.askopenfilenames(parent=self.root,title='Choose files for FilesOrbit',filetypes=FILTERS)
         finally:
             self.browsing=False
         if paths:
@@ -359,10 +441,17 @@ class App:
         messagebox.showinfo(title,text,parent=own)
 
     def open_context(self,paths,point,bounds=None):
+        def show():
+            self._open_context(paths,point,bounds)
+        if not self.feedback.before_use(show):
+            show()
+
+    def _open_context(self,paths,point,bounds):
+        self.capture.close_ring()
         paths=list(map(str,paths))
         acts=capabilities(paths)
         if not acts:
-            self.info(NAME,'Choose one local folder, or up to 100 supported images or PDFs.')
+            self.info(NAME,'Choose one local folder or video, or up to 100 supported images and PDFs.')
             return
         if self.context:
             self.context.close()
@@ -382,6 +471,8 @@ class App:
 
     def export(self,task,args,owner=None,dirs=()):
         def done(ok,value):
+            if task=='video_convert':
+                return  # The shelf owns success, failure and cancellation.
             if not ok:
                 self.info(NAME,value,owner)
                 return
@@ -394,7 +485,13 @@ class App:
         src=paths[0]
         ext=Path(src).suffix[1:].lower()
         image=c.family(src)=='image'
-        if action=='Text Reader':
+        if action=='Convert to MP4':
+            dst=self.save_as(src,'mp4','-converted' if ext=='mp4' else '')
+            if dst:
+                self.export('video_convert',(src,dst))
+        elif action=='Convert Video':
+            VideoFormat(self,src,point)
+        elif action=='Text Reader':
             from .text_reader import TextReader
             TextReader(self,src,point)
         elif action=='Compress to ZIP':
@@ -434,8 +531,26 @@ class App:
             Batch(self,paths,action,point)
 
     def exit(self,force=False):
+        if self.closing:
+            return
+        if getattr(self,'capture_exiting',False) and not force:
+            return
         if (self.active or self.queue) and not force and not messagebox.askyesno(NAME,'Cancel active work and exit?',parent=self.root):
             return
+        capture=getattr(self,'capture',None)
+        if capture and not capture.before_exit():
+            # The recording may need one final write after Stop. Do not
+            # terminate Tk or the tray until the existing file is finalized.
+            self.capture_exiting=True
+            if self.capture_retry is None:
+                def retry():
+                    self.capture_retry=None
+                    self.exit(force=True)
+                self.capture_retry=self.root.after(150,retry)
+            return
+        if getattr(self,'capture_retry',None) is not None:
+            self.root.after_cancel(self.capture_retry)
+            self.capture_retry=None
         self.closing=True
         if self.inbox:
             self.inbox.close()
@@ -447,8 +562,9 @@ class App:
             self.cancel(token,False)
         if self.tray:
             self.tray.stop()
-        if win.WINDOWS:
-            ct.windll.user32.UnregisterHotKey(None,4890)
+        if getattr(self,'hotkey_host',None):
+            self.hotkey_host.close()
+            self.hotkey_host=None
         self.root.destroy()
 
 class Progress:
@@ -468,6 +584,35 @@ class Progress:
         if self.w.winfo_exists():
             self.bar.stop()
             self.w.destroy()
+
+class VideoFormat:
+    def __init__(self,app,src,point):
+        from .video import OUTPUTS
+        self.app,self.src=app,src
+        self.formats={spec[0]:ext for ext,spec in OUTPUTS.items()}
+        self.d=d=app.panel('Convert video',510,285,point=point)
+        f=ttk.Frame(d,padding=22)
+        f.pack(fill='both',expand=True)
+        ttk.Label(f,text='Convert video',style='OrbitHeading.TLabel').pack(anchor='w')
+        ttk.Label(f,text=Path(src).name,style='OrbitMuted.TLabel',wraplength=420).pack(anchor='w',pady=(5,14))
+        ttk.Label(f,text='Output format').pack(anchor='w')
+        self.format=tk.StringVar(master=d,value=next(iter(self.formats)))
+        selector=ttk.Combobox(f,state='readonly',values=tuple(self.formats),textvariable=self.format)
+        selector.pack(fill='x',pady=(5,10))
+        ttk.Label(f,text='Saves the main video and first audio track as a new file. Your original stays unchanged.',
+                  style='OrbitMuted.TLabel',wraplength=420).pack(anchor='w')
+        ttk.Button(f,text='Save converted video',style='OrbitPrimary.TButton',command=self.export).pack(anchor='e',pady=(12,0))
+        selector.focus_set()
+
+    def export(self):
+        ext=self.formats[self.format.get()]
+        suffix='-converted' if Path(self.src).suffix.lower()=='.'+ext else ''
+        out=self.app.save_as(self.src,ext,suffix,self.d)
+        if out:
+            src=self.src
+            self.d.destroy()
+            self.app.export('video_convert',(src,out))
+
 
 class Compression:
     def __init__(self,app,src,point):

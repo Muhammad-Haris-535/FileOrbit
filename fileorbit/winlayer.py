@@ -163,7 +163,7 @@ def system_visuals():
     return motion,contrast
 
 class Layer:
-    def __init__(self,root,layout,listener,*,allow_blur=True,dim_fallback=LIGHT_BLACK):
+    def __init__(self,root,layout,listener,*,allow_blur=True,dim_fallback=LIGHT_BLACK,title='FilesOrbit actions'):
         self.root=root
         self.screen_layout=layout
         self.layout=layout.viewport()
@@ -193,18 +193,18 @@ class Layer:
         klass=WNDCLASS(0,self.proc,0,0,self.module,None,self.arrow,None,None,self.name)
         self.registered=bool(reg(ct.byref(klass)))
         if not self.registered:
-            raise OSError('Cannot register FileOrbit overlay window.')
+            raise OSError('Cannot register FilesOrbit overlay window.')
         try:
             self.scrim=create(0x00080000|0x00000080|0x00000008|0x08000000,
                               self.name,'',0x80000000,*self.backdrop_origin,*self.backdrop_size,
                               None,None,self.module,None)
             if not self.scrim or not setalpha(self.scrim,0,1,2):
-                raise OSError('Cannot create FileOrbit dimmer.')
-            self.h=create(0x00080000|0x00000080|0x00000008,self.name,'FileOrbit actions',
+                raise OSError('Cannot create FilesOrbit dimmer.')
+            self.h=create(0x00080000|0x00000080|0x00000008,self.name,title,
                           0x80000000,self.dest.x,self.dest.y,self.size.cx,self.size.cy,
                           self.scrim,None,self.module,None)
             if not self.h:
-                raise OSError('Cannot create FileOrbit overlay window.')
+                raise OSError('Cannot create FilesOrbit overlay window.')
             s=screen(None)
             try:
                 self.mem=dc(s)
@@ -213,7 +213,7 @@ class Layer:
             finally:
                 release(None,s)
             if not self.mem or not self.bitmap or not self.bits:
-                raise OSError('Cannot create FileOrbit composition surface.')
+                raise OSError('Cannot create FilesOrbit composition surface.')
             self.old=select(self.mem,self.bitmap)
             # Both HWNDs are still hidden, so the backdrop can never include this wheel.
             if allow_blur:
@@ -346,13 +346,13 @@ class Layer:
         a=effect_alpha(dim,self.backdrop is not None,self.dim_fallback)
         if a!=self.dim:
             if not setalpha(self.scrim,0,a,2):
-                raise OSError('Windows could not update the FileOrbit backdrop.')
+                raise OSError('Windows could not update the FilesOrbit backdrop.')
             self.dim=a
         packed=img.convert('RGBa').tobytes('raw','BGRa')
         ct.memmove(self.bits,packed,len(packed))
         if not update(self.h,None,ct.byref(self.dest),ct.byref(self.size),self.mem,ct.byref(self.src),
                       0,ct.byref(self.blend),2):
-            raise OSError('Windows could not draw the FileOrbit overlay.')
+            raise OSError('Windows could not draw the FilesOrbit overlay.')
         if not self.shown:
             self.coarse_timer=begin_period(1)!=0
             self.shown=True
@@ -362,9 +362,9 @@ class Layer:
             # re-stack a layered window when the show and raise are split.
             flags=0x0001|0x0002|0x0010|0x0040 # NOSIZE|NOMOVE|NOACTIVATE|SHOWWINDOW
             if not setpos(self.scrim,ct.c_void_p(-1),0,0,0,0,flags):
-                raise OSError('Windows could not show the FileOrbit backdrop.')
+                raise OSError('Windows could not show the FilesOrbit backdrop.')
             if not self._raise_popup(showing=True):
-                raise OSError('Windows could not show the FileOrbit wheel.')
+                raise OSError('Windows could not show the FilesOrbit wheel.')
             if self.backdrop and not self._above_backdrop():
                 self._use_dim_only()
             foreground(self.h)

@@ -79,7 +79,7 @@ def recognize(source, engine, lang='eng', timeout=25):
         raise c.UserError('Choose English, Urdu, or both.')
     engine = Path(engine) if engine else None
     if engine is None or not engine.is_absolute() or not engine.is_file():
-        raise c.UserError('The offline text engine is missing. Reinstall FileOrbit to restore it.')
+        raise c.UserError('The offline text engine is missing. Reinstall FilesOrbit to restore it.')
     im = c.open_image(source)
     max_side = max(im.size)
     if max_side > MAX_OCR_SIDE:
@@ -128,5 +128,5 @@ def recognize(source, engine, lang='eng', timeout=25):
     except subprocess.TimeoutExpired:
         return blob, (), 'Reading took too long. Try a smaller image.'
     except OSError:
-        return blob, (), 'Could not start the offline text engine. Reinstall FileOrbit and try again.'
+        return blob, (), 'Could not start the offline text engine. Reinstall FilesOrbit and try again.'
     return blob, (), 'Could not read text in this language. Choose another language and try again.'

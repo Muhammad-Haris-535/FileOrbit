@@ -17,6 +17,7 @@ from PIL import Image, ImageCms, ImageOps
 from pypdf import PdfReader, PdfWriter
 import pypdfium2 as pdfium
 from docx import Document
+from .video_formats import VIDEO_EXTS
 
 Image.MAX_IMAGE_PIXELS = 40_000_000
 MAX_PAGES = 500
@@ -28,22 +29,24 @@ class UserError(ValueError):
 
 def family(p):
     ext = Path(p).suffix.lower()[1:]
-    return 'image' if ext in FORMATS else ('pdf' if ext == 'pdf' else 'other')
+    return 'image' if ext in FORMATS else ('pdf' if ext == 'pdf' else ('video' if ext in VIDEO_EXTS else 'other'))
 
-def checked(p):
+def checked(p, *, max_bytes=MAX_BYTES, reject_links=False):
     p = Path(p)
     if os.name=='nt':
         import ctypes as ct
         drive=p.drive
         if len(drive)!=2 or drive[1]!=':' or ct.windll.kernel32.GetDriveTypeW(drive+'\\') not in (2,3,5,6):
             raise UserError("Choose a file on a local drive.")
-    st = p.stat()
+    st = p.lstat() if reject_links else p.stat()
+    if reject_links and (stat.S_ISLNK(st.st_mode) or getattr(st,'st_file_attributes',0)&0x400):
+        raise UserError("Choose an original, fully local file instead of a link or placeholder.")
     if not stat.S_ISREG(st.st_mode):
         raise UserError("Choose a regular file.")
     if getattr(st,'st_file_attributes',0) & (0x1000 | 0x40000 | 0x400000):
         raise UserError("This file is online-only. Make it available offline first.")
-    if st.st_size > MAX_BYTES:
-        raise UserError("This test build accepts inputs of up to 250 MB.")
+    if st.st_size > max_bytes:
+        raise UserError(f"This operation accepts inputs of up to {max_bytes:,} bytes.")
     return p
 
 def cap_bytes(value, unit, original=0):

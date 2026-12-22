@@ -14,7 +14,7 @@ int wmain(int argc,wchar_t** argv) {
     }
     const DWORD attr=GetFileAttributesW(argv[1]);
     if(attr==INVALID_FILE_ATTRIBUTES || !(attr&FILE_ATTRIBUTE_DIRECTORY) || (attr&FILE_ATTRIBUTE_REPARSE_POINT)) return 3;
-    if(FindWindowW(nullptr,L"FileOrbit actions")) return 4;
+    if(FindWindowW(nullptr,L"FilesOrbit actions")) return 4;
     wchar_t command[2048]={};
     DWORD bytes=sizeof(command);
     const auto registered=RegGetValueW(HKEY_CURRENT_USER,key,nullptr,RRF_RT_REG_SZ,nullptr,command,&bytes);
@@ -47,7 +47,7 @@ int wmain(int argc,wchar_t** argv) {
     }
     const auto start=GetTickCount64();
     while(GetTickCount64()-start<60000) {
-        HWND wheel=FindWindowW(nullptr,L"FileOrbit actions");
+        HWND wheel=FindWindowW(nullptr,L"FilesOrbit actions");
         if(wheel && IsWindowVisible(wheel)) {
             DWORD pid=0;
             GetWindowThreadProcessId(wheel,&pid);

@@ -25,27 +25,89 @@ def bind_winapi(dll,name,result,*args):
     f.argtypes=args
     return f
 
+STARTUP_LINK='FilesOrbit.lnk'
+LEGACY_STARTUP_LINK='File Orbit.lnk'
+STARTUP_APPROVED=r'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved'
+
+def _startup_link():
+    # Respect shell-folder redirection; don't assume an English Start Menu path.
+    ident=(ct.c_ubyte*16).from_buffer_copy(uuid.UUID('b97d20bb-f46a-4c97-ba10-5e3608430854').bytes_le)
+    target=ct.c_void_p()
+    get=bind_winapi(ct.windll.shell32,'SHGetKnownFolderPath',ct.c_long,
+                    ct.c_void_p,wt.DWORD,wt.HANDLE,ct.POINTER(ct.c_void_p))
+    free=bind_winapi(ct.windll.ole32,'CoTaskMemFree',None,ct.c_void_p)
+    try:
+        if get(ct.byref(ident),0,None,ct.byref(target))<0 or not target:
+            raise OSError('Windows did not return the current user Startup folder.')
+        return Path(ct.wstring_at(target))/STARTUP_LINK
+    finally:
+        if target:
+            free(target)
+
+def _read_startup_value(reg,key,name):
+    try:
+        with reg.OpenKey(reg.HKEY_CURRENT_USER,key) as h:
+            return reg.QueryValueEx(h,name)[0]
+    except FileNotFoundError:
+        return None
+
+def _remove_startup_value(reg,key,name):
+    try:
+        with reg.OpenKey(reg.HKEY_CURRENT_USER,key,0,reg.KEY_SET_VALUE) as h:
+            reg.DeleteValue(h,name)
+    except FileNotFoundError:
+        pass
+
+def _startup_allowed(value):
+    # Explorer records disabled entries with state 3 or 7 (little-endian DWORD).
+    return not (isinstance(value,bytes) and len(value)>=4 and
+                int.from_bytes(value[:4],'little') in (3,7))
+
 def startup(path=None,enabled=None):
     if not WINDOWS:
         return False
     import winreg as reg
-    if enabled is not None:
-        with reg.CreateKeyEx(reg.HKEY_CURRENT_USER,RUN,0,reg.KEY_SET_VALUE) as k:
-            if enabled:
-                cmd=f'"{path}" --tray'
-                if len(cmd)>260:
-                    raise ValueError('The install path is too long for Windows startup.')
-                reg.SetValueEx(k,'FileOrbit',0,reg.REG_SZ,cmd)
-            else:
-                try:
-                    reg.DeleteValue(k,'FileOrbit')
-                except FileNotFoundError:
-                    pass
     try:
-        with reg.OpenKey(reg.HKEY_CURRENT_USER,RUN) as k:
-            return bool(reg.QueryValueEx(k,'FileOrbit')[0])
-    except FileNotFoundError:
+        link=_startup_link()
+    except OSError:
+        if enabled is not None:
+            raise
         return False
+    approval=STARTUP_APPROVED+r'\StartupFolder'
+    legacy=link.with_name(LEGACY_STARTUP_LINK)
+    if enabled is not None:
+        if enabled:
+            import tempfile
+            import win32com.client
+            from pywintypes import com_error
+            launcher=Path(path)
+            if not launcher.is_file():
+                raise OSError('The FilesOrbit launcher could not be found.')
+            link.parent.mkdir(parents=True,exist_ok=True)
+            with tempfile.TemporaryDirectory(prefix='fileorbit-',dir=link.parent) as temp:
+                source=Path(temp)/STARTUP_LINK
+                try:
+                    shortcut=win32com.client.Dispatch('WScript.Shell').CreateShortcut(str(source))
+                    shortcut.TargetPath=str(launcher)
+                    shortcut.Arguments='--tray'
+                    shortcut.WorkingDirectory=str(launcher.parent)
+                    shortcut.IconLocation=f'{launcher.parent/"fileorbit.ico"},0'
+                    shortcut.Save()
+                except com_error as err:
+                    raise OSError('Windows could not create the FilesOrbit startup shortcut.') from err
+                source.replace(link)
+            _remove_startup_value(reg,approval,STARTUP_LINK)
+        else:
+            link.unlink(missing_ok=True)
+        legacy.unlink(missing_ok=True)
+        _remove_startup_value(reg,approval,LEGACY_STARTUP_LINK)
+        _remove_startup_value(reg,RUN,'FileOrbit')
+    if link.is_file():
+        return _startup_allowed(_read_startup_value(reg,approval,STARTUP_LINK))
+    if legacy.is_file():
+        return _startup_allowed(_read_startup_value(reg,approval,LEGACY_STARTUP_LINK))
+    return bool(_read_startup_value(reg,RUN,'FileOrbit')) and _startup_allowed(
+        _read_startup_value(reg,STARTUP_APPROVED+r'\Run','FileOrbit'))
 
 def explorer_registered():
     if not WINDOWS:

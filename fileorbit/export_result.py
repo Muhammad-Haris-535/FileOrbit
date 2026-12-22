@@ -116,7 +116,7 @@ def show(app, value, owner=None, opener=None):
     own = owner if owner is not None and owner.winfo_exists() else app.root
     d = tk.Toplevel(own)
     d.withdraw()
-    d.title(title + '  ·  FileOrbit')
+    d.title(title + '  ·  FilesOrbit')
     d.resizable(False, False)
     if own.winfo_viewable():
         d.transient(own)
@@ -247,12 +247,12 @@ def show(app, value, owner=None, opener=None):
         try:
             available = path.is_dir() if folder else path.is_file()
             if not available:
-                app.info('FileOrbit','The output folder is no longer available.' if folder else
+                app.info('FilesOrbit','The output folder is no longer available.' if folder else
                          'This exported file was moved or deleted.',d)
                 return
             (opener or open_target)(path)
         except (OSError,ValueError):
-            app.info('FileOrbit',"Couldn't open the output folder." if folder else
+            app.info('FilesOrbit',"Couldn't open the output folder." if folder else
                      "Couldn't open this exported file. Check its default app.",d)
 
     bar = tk.Frame(outer,bg=background)

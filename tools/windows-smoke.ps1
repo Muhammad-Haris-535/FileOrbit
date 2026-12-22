@@ -26,7 +26,25 @@ if ($Repeat -lt 1 -or $Repeat -gt 10) { throw 'Repeat must be between 1 and 10.'
 if ($existing -and (-not $AllowExistingVersion -or $prior -ne $AllowExistingVersion)) {
     throw 'Existing FileOrbit install detected. Use only an authorized PC or a disposable Windows instance.'
 }
-$priorStartup=if ($prior) { [bool](Get-ItemProperty -LiteralPath $run -ErrorAction SilentlyContinue).FileOrbit } else { $true }
+$startupName='FilesOrbit.lnk'
+$legacyStartupName='File Orbit.lnk'
+$startupLink=Join-Path ([Environment]::GetFolderPath('Startup')) $startupName
+$legacyStartupLink=Join-Path ([Environment]::GetFolderPath('Startup')) $legacyStartupName
+$approval='HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved'
+function StartupAllowed([string]$key,[string]$name) {
+    $record = Get-ItemPropertyValue -LiteralPath "$approval\$key" -Name $name -ErrorAction SilentlyContinue
+    if ($record -and $record.Length -ge 4) {
+        return ([BitConverter]::ToUInt32([byte[]]$record,0) -notin @(3,7))
+    }
+    return $true
+}
+$priorStartup=if (-not $prior) { $true } elseif (Test-Path -LiteralPath $startupLink) {
+    StartupAllowed StartupFolder $startupName
+} elseif (Test-Path -LiteralPath $legacyStartupLink) {
+    StartupAllowed StartupFolder $legacyStartupName
+} else {
+    [bool](Get-ItemProperty -LiteralPath $run -ErrorAction SilentlyContinue).FileOrbit -and (StartupAllowed Run FileOrbit)
+}
 $priorMenu=if ($prior) {
     ((Test-Path -LiteralPath $menu) -and ((Get-Item -LiteralPath $menu).GetValue('') -eq $clsid)) -or
     ((Test-Path -LiteralPath $legacyMenu) -and ((Get-Item -LiteralPath $legacyMenu).GetValue('') -in @($clsid,$legacyClsid)))
@@ -58,7 +76,17 @@ try {
     $python=Join-Path $payload 'runtime\python.exe'
     Assert (Test-Path -LiteralPath (Join-Path $root 'Uninstall.exe')) 'Uninstaller exists'
     $startupValue=(Get-ItemProperty -LiteralPath $run -ErrorAction SilentlyContinue).FileOrbit
-    if ($priorStartup) {
+    if ([version]$expected -ge [version]'0.2.8') {
+        Assert (-not $startupValue) 'Legacy Run entry migrated without duplicate startup'
+        Assert (-not (Test-Path -LiteralPath $legacyStartupLink)) 'Legacy Startup shortcut removed'
+        if ($priorStartup) {
+            Assert (Test-Path -LiteralPath $startupLink) 'Per-user FilesOrbit shortcut registered in the Windows Startup folder'
+            $shell=New-Object -ComObject WScript.Shell
+            $lnk=$shell.CreateShortcut($startupLink)
+            Assert ($lnk.TargetPath -eq (Join-Path $root 'FileOrbit.exe') -and $lnk.Arguments -eq '--tray') 'Startup shortcut targets the stable launcher, in tray mode'
+            Assert (StartupAllowed StartupFolder $startupName) 'FilesOrbit sign-in startup enabled in Windows'
+        } else { Assert (-not (Test-Path -LiteralPath $startupLink)) 'Upgrade preserved disabled startup' }
+    } elseif ($priorStartup) {
         Assert ($startupValue -eq ('"{0}\FileOrbit.exe" --tray' -f $root)) 'One correctly quoted current-user startup value'
     } else { Assert (-not $startupValue) 'Upgrade preserved disabled startup' }
     if ($priorMenu) {
@@ -67,7 +95,8 @@ try {
         if ([version]$expected -ge [version]'0.2.7') {
             Assert (-not (Test-Path -LiteralPath $legacyMenu)) 'Retired file menu handler is absent'
             $folderKey=Get-Item -LiteralPath $folderMenu
-            Assert ($folderKey.GetValue('') -eq 'FileOrbit: Folder tools') 'Explorer folder verb title'
+            $folderLabel=if ([version]$expected -ge [version]'0.2.8') { 'FilesOrbit: Folder tools' } else { 'FileOrbit: Folder tools' }
+            Assert ($folderKey.GetValue('') -eq $folderLabel) 'Explorer folder verb title'
             Assert ($folderKey.GetValue('MultiSelectModel') -eq 'Single') 'Folder menu operates on a single folder'
             Assert ($folderKey.GetValue('Icon') -eq ('"{0}\fileorbit.ico"' -f $root)) 'Folder menu uses the transparent icon'
             $folderCmd=(Get-Item -LiteralPath "$folderMenu\command").GetValue('')
@@ -95,9 +124,25 @@ try {
     cmd /d /c ('"{0}" -X utf8 -c "import os,runpy;runpy.run_path(os.environ[''FILEORBIT_TEST_SCRIPT''],run_name=''__main__'')" 2>&1' -f $python) |
          Tee-Object -FilePath $log -Append
     Assert ($LASTEXITCODE -eq 0) 'Installed image and PDF engine tests'
+    $runtimeName=if ([version]$expected -ge [version]'0.2.8') { 'FileOrbitRuntime.exe' } else { 'pythonw.exe' }
+    $runtimeExec=Join-Path $payload "runtime\$runtimeName"
+    if ([version]$expected -ge [version]'0.2.8') {
+        $meta=(Get-Item -LiteralPath $runtimeExec).VersionInfo
+        Assert ($meta.ProductName -eq 'FilesOrbit' -and $meta.FileDescription -eq 'FilesOrbit') 'Resident native EXE supplies FilesOrbit Task Manager metadata'
+        $probe=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'windows-runtime-probe.py')).Path
+        $proof=Join-Path $evidence 'windows-runtime-probe.txt'
+        if (Test-Path -LiteralPath $proof) { Remove-Item -LiteralPath $proof }
+        $candidate=Start-Process -FilePath $runtimeExec -ArgumentList ('"{0}" "{1}"' -f $probe,$proof) -PassThru
+        if (-not $candidate.WaitForExit(25000)) {
+            $candidate.Kill()
+            throw 'Branded runtime diagnostic timed out'
+        }
+        if (Test-Path -LiteralPath $proof) { Record (Get-Content -LiteralPath $proof -Raw) }
+        Assert ($candidate.ExitCode -eq 0 -and (Test-Path -LiteralPath $proof)) 'Branded runtime opens offline engines and spawns its own worker' 
+    }
     function ResidentProcesses {
-        Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'" |
-            Where-Object { $_.ExecutablePath -eq (Join-Path $payload 'runtime\pythonw.exe') -and
+        Get-CimInstance Win32_Process -Filter "Name='$runtimeName'" |
+            Where-Object { $_.ExecutablePath -eq $runtimeExec -and
                            $_.CommandLine -match '(?i)launch\.py"\s+--tray\s*$' }
     }
     if ([version]$expected -ge [version]'0.2.4') {

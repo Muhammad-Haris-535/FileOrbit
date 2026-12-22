@@ -28,7 +28,7 @@ try {
     } elseif ($RequireSigned -or ($env:FILEORBIT_REQUIRE_SIGNING -and $env:FILEORBIT_REQUIRE_SIGNING -ne '0')) {
         throw 'A signed release requires -SigningThumbprint and a trusted Windows code-signing certificate.'
     } else {
-        Write-Warning 'Building an UNSIGNED FileOrbit test installer.'
+        Write-Warning 'Building an UNSIGNED FilesOrbit test installer.'
     }
     foreach ($prereq in @($Python,$Cxx,$Windres,$MakeNSIS,'msiexec.exe')) { Get-Command $prereq | Out-Null }
     Run $Python @('-c','import sys; assert sys.version_info[:2]==(3,14) and sys.maxsize>2**32')
@@ -46,14 +46,17 @@ try {
     try {
         Run $Windres @('-O','coff','resources.rc','../build/menu.o')
         Run $Windres @('-O','coff','launcher.rc','../build/launcher.o')
+        Run $Windres @('-O','coff','runtime.rc','../build/runtime.o')
         $flags=@('-std=c++17','-O2','-Wall','-Wextra','-Werror','-DUNICODE','-D_UNICODE','-D_WIN32_WINNT=0x0A00','-static','-static-libgcc','-static-libstdc++','-Wl,--no-insert-timestamp')
         Run $Cxx ($flags+@('-shared','bridge.cpp','../build/menu.o','-o','../build/stage/FileOrbitBridge.dll','-lole32','-luuid','-lshlwapi','-luser32','-lgdi32','-lshell32'))
         Run $Cxx ($flags+@('-municode','-mwindows','launcher.cpp','../build/launcher.o','-o','../build/stage/FileOrbit.exe','-luser32','-lshell32','-ladvapi32','-lole32','-luuid'))
+        Run $Cxx ($flags+@('-municode','-mwindows','runtime.cpp','../build/runtime.o','-o','../build/stage/FileOrbitRuntime.exe','-lshell32'))
     } finally { Pop-Location }
     if ($signConfig) {
-        # The bridge MUST already be signed when the payload manifest is generated.
+        # Product binaries copied into the payload must be signed before staging hashes them.
         Set-FileOrbitSignature -Config $signConfig -File 'build/stage/FileOrbit.exe'
         Set-FileOrbitSignature -Config $signConfig -File 'build/stage/FileOrbitBridge.dll'
+        Set-FileOrbitSignature -Config $signConfig -File 'build/stage/FileOrbitRuntime.exe'
     }
     Run $Python @('tools/stage.py')
     $runtime=Join-Path $root 'build/stage/payload/runtime/python.exe'
@@ -61,7 +64,7 @@ try {
     $env:FILEORBIT_TEST_SCRIPT=(Join-Path $root 'tests/test_core.py')
     Run $runtime @('-B','-X','utf8','-c',"import os,runpy; runpy.run_path(os.environ['FILEORBIT_TEST_SCRIPT'],run_name='__main__')")
     $product=Get-Content -Raw product.json | ConvertFrom-Json
-    $stem="FileOrbit-Setup-$($product.version)-win-x64.exe"
+    $stem="FilesOrbit-Setup-$($product.version)-win-x64.exe"
     $out=Join-Path $root "build/out/$stem"
     $packageDir=Join-Path $root ("build/package-" + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $packageDir | Out-Null
@@ -90,7 +93,7 @@ try {
         if ($signConfig) { Set-FileOrbitSignature -Config $signConfig -File $engine }
         Run $Windres @('-O','coff','setup.rc','../build/setup-res.o')
         Run $Cxx ($flags+@('-municode','-mwindows','setup.cpp','../build/setup-res.o','-o',$candidate,
-            '-lcomctl32','-lgdiplus','-lole32','-luser32','-lgdi32','-lshell32','-ladvapi32'))
+            '-lcomctl32','-lgdiplus','-lole32','-luser32','-lgdi32','-lshell32','-ladvapi32','-luuid'))
     } finally { Pop-Location }
     if ($signConfig) { Set-FileOrbitSignature -Config $signConfig -File $candidate }
     $expectedSignature=if ($signConfig) { '--require-signed' } else { '--require-unsigned' }

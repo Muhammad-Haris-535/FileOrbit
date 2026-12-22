@@ -26,7 +26,7 @@ static HINSTANCE module;
 static volatile LONG objectCount;
 static constexpr DWORD maxItems=100;
 static constexpr size_t maxBytes=2000000;
-static constexpr wchar_t label[]=L"FileOrbit";
+static constexpr wchar_t label[]=L"FilesOrbit";
 static constexpr wchar_t verb[]=L"fileorbit";
 
 static HBITMAP makeMenuIcon() {
@@ -72,7 +72,10 @@ static bool supportedFile(const std::wstring& name) {
     auto dot=name.find_last_of(L'.');
     if(dot==std::wstring::npos) return false;
     auto ext=name.c_str()+dot;
-    const wchar_t* exts[]={L".png",L".jpg",L".jpeg",L".webp",L".bmp",L".tif",L".tiff",L".avif",L".ico",L".pdf"};
+    const wchar_t* exts[]={L".png",L".jpg",L".jpeg",L".webp",L".bmp",L".tif",L".tiff",L".avif",L".ico",L".pdf",
+        L".mp4",L".mov",L".mkv",L".avi",L".webm",L".m4v",L".3gp",L".3g2",L".wmv",L".asf",
+        L".flv",L".f4v",L".mpg",L".mpeg",L".m2v",L".ts",L".mts",L".m2ts",L".vob",L".ogv",
+        L".mxf",L".rm",L".rmvb",L".ivf",L".dv"};
     return std::any_of(std::begin(exts),std::end(exts),[&](const wchar_t* e){return _wcsicmp(e,ext)==0;});
 }
 static bool acceptable(const std::vector<std::wstring>& paths) {
@@ -308,8 +311,8 @@ public:
         if(kind==GCS_VALIDATEA || kind==GCS_VALIDATEW) return S_OK;
         if(kind==GCS_VERBA) return StringCchCopyA(out,size,"fileorbit");
         if(kind==GCS_VERBW) return StringCchCopyW(reinterpret_cast<PWSTR>(out),size,verb);
-        if(kind==GCS_HELPTEXTA) return StringCchCopyA(out,size,"Open FileOrbit actions");
-        if(kind==GCS_HELPTEXTW) return StringCchCopyW(reinterpret_cast<PWSTR>(out),size,L"Open FileOrbit actions");
+        if(kind==GCS_HELPTEXTA) return StringCchCopyA(out,size,"Open FilesOrbit actions");
+        if(kind==GCS_HELPTEXTW) return StringCchCopyW(reinterpret_cast<PWSTR>(out),size,L"Open FilesOrbit actions");
         return E_NOTIMPL;
     }
     HRESULT STDMETHODCALLTYPE InvokeCommand(CMINVOKECOMMANDINFO* cmd) override {

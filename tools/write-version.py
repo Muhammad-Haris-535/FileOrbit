@@ -30,6 +30,16 @@ def write_version(root=ROOT):
     (build / "bridge-clsid.h").write_text(
         f'#pragma once\n#define FO_BRIDGE_CLSID_W L"{clsid}"\n'
         f'#define FO_BRIDGE_CLSID_INIT {guid_initializer}\n', encoding="ascii")
+    profile = spec.get("linkedin_profile_url", "")
+    # Canonical public profile URL only: no query parameters, userinfo, redirects or shell syntax.
+    if not isinstance(profile, str) or (profile and not re.fullmatch(
+        r"https://(?:www\.)?linkedin\.com/in/[A-Za-z0-9][A-Za-z0-9-]{0,99}/?", profile, flags=re.ASCII
+    )):
+        raise ValueError("linkedin_profile_url must be blank or a public https://www.linkedin.com/in/... profile")
+    (build / "linkedin-profile.h").write_text(
+        f'#pragma once\n#define FO_LINKEDIN_URL L"{profile}"\n', encoding="ascii")
+    (build / "linkedin-profile.nsh").write_text(
+        f'!define FO_LINKEDIN_URL "{profile}"\n' if profile else "", encoding="ascii")
     quad = version.split(".") + ["0"]
     metadata = (
         f"#define FO_WIN_VERSION {','.join(quad)}\n"
@@ -68,7 +78,7 @@ END
     marker = '<assemblyIdentity name="FileOrbit.Launcher" version="1.0.0.0"'
     if template.count(marker) != 1:
         raise ValueError("The application manifest template has no unique identity")
-    for filename, component in (("launcher", "Launcher"), ("setup", "Setup")):
+    for filename, component in (("launcher", "Launcher"), ("setup", "Setup"), ("runtime", "Runtime")):
         manifest = template.replace(marker, f'<assemblyIdentity name="FileOrbit.{component}" version="{ ".".join(quad) }"')
         identity = ET.fromstring(manifest).find(f"{{{ASM_V1}}}assemblyIdentity")
         if identity is None or identity.get("processorArchitecture") != "amd64":
